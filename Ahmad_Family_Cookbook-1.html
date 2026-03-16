@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ahmad Cookbook">
+<title>Ahmad Family Cookbook</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --dg:#2D4A3E;--mg:#4A7C6F;--lg:#E8F0ED;--gold:#C8A84B;--cream:#FDFAF4;
+  --text:#1C1C1C;--mid:#4A4A4A;--light:#8A8A8A;--white:#ffffff;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Lato',sans-serif;background:var(--cream);color:var(--text);display:flex;flex-direction:column}
+
+/* HEADER */
+.site-header{background:var(--dg);padding:env(safe-area-inset-top,0) 0 0;flex-shrink:0}
+.header-inner{padding:16px 20px 12px}
+.header-top{display:flex;align-items:baseline;justify-content:space-between}
+.site-header h1{font-family:'Playfair Display',serif;color:var(--cream);font-size:22px;font-weight:600;letter-spacing:0.3px}
+.recipe-count{color:var(--gold);font-size:11px;letter-spacing:1px}
+.tagline{color:rgba(200,168,75,0.7);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-top:1px;font-style:italic}
+.gold-rule{height:1px;background:var(--gold);margin:10px 0 11px;opacity:0.5}
+.search-row{display:flex;gap:8px;align-items:center}
+.search-wrap{position:relative;flex:1}
+.search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);opacity:0.4;pointer-events:none}
+.search-input{width:100%;padding:8px 10px 8px 32px;border:1px solid rgba(200,168,75,0.35);border-radius:20px;background:rgba(255,255,255,0.1);color:var(--cream);font-size:13px;font-family:'Lato',sans-serif}
+.search-input::placeholder{color:rgba(253,250,244,0.35)}
+.search-input:focus{outline:none;border-color:var(--gold);background:rgba(255,255,255,0.15)}
+.clear-btn{background:none;border:none;color:rgba(200,168,75,0.7);font-size:18px;cursor:pointer;padding:0 4px;line-height:1;flex-shrink:0;display:none}
+.clear-btn.visible{display:block}
+
+/* SECTION NAV */
+.section-nav{display:flex;overflow-x:auto;background:rgba(0,0,0,0.25);scrollbar-width:none;flex-shrink:0}
+.section-nav::-webkit-scrollbar{display:none}
+.sec-tab{padding:9px 14px;font-size:10px;font-family:'Lato',sans-serif;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;color:rgba(253,250,244,0.45);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all 0.18s;flex-shrink:0}
+.sec-tab:hover{color:rgba(253,250,244,0.75)}
+.sec-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+/* SCROLLABLE CONTENT */
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.main{padding:16px 14px 80px}
+.section-header{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.section-header h2{font-family:'Playfair Display',serif;font-size:18px;font-weight:400;color:var(--dg)}
+.section-header span{font-size:11px;color:var(--light)}
+
+/* RECIPE GRID */
+.recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+@media(min-width:600px){.recipe-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}}
+@media(min-width:900px){.recipe-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}}
+
+/* RECIPE CARD */
+.recipe-card{background:var(--white);border-radius:10px;overflow:hidden;border:1px solid #e5e0d6;cursor:pointer;transition:transform 0.18s,box-shadow 0.18s;-webkit-tap-highlight-color:transparent}
+.recipe-card:active{transform:scale(0.97)}
+@media(hover:hover){.recipe-card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(44,74,62,0.14)}}
+.card-img-wrap{position:relative;height:140px;background:var(--lg);overflow:hidden}
+.card-img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity 0.3s}
+.card-img.loading{opacity:0}
+.card-img.loaded{opacity:1}
+.card-img-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;opacity:0.5}
+.card-body{padding:10px 12px 12px}
+.card-tag{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:3px}
+.card-title{font-family:'Playfair Display',serif;font-size:14px;font-weight:600;color:var(--dg);line-height:1.3;margin-bottom:5px}
+.card-desc{font-size:11px;color:var(--mid);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-meta{display:flex;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #f0ece0}
+.card-meta span{font-size:10px;color:var(--light)}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;color:var(--light)}
+.empty-state h3{font-family:'Playfair Display',serif;font-size:20px;color:var(--dg);margin-bottom:8px;font-weight:400}
+.empty-state p{font-size:13px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,28,22,0.75);z-index:300;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0;display:flex;align-items:flex-start;justify-content:center}
+.modal{background:var(--cream);width:100%;max-width:680px;min-height:100vh;position:relative}
+@media(min-width:700px){.modal{min-height:auto;margin:24px auto;border-radius:14px;overflow:hidden}}
+
+.modal-hero{position:relative;height:200px;overflow:hidden;background:var(--dg)}
+@media(min-width:600px){.modal-hero{height:260px}}
+.modal-hero img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,22,17,0.85) 0%,rgba(10,22,17,0.2) 55%,transparent 100%)}
+.hero-text{position:absolute;bottom:0;left:0;right:0;padding:14px 18px}
+.hero-text h2{font-family:'Playfair Display',serif;color:#fff;font-size:20px;font-weight:600;line-height:1.25;margin-bottom:3px}
+.hero-text p{color:rgba(253,250,244,0.75);font-size:12px;font-style:italic;line-height:1.4}
+.hero-tag{position:absolute;top:12px;left:14px;background:rgba(200,168,75,0.9);color:var(--dg);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:20px}
+.modal-close{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,0.45);border:none;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:10;-webkit-tap-highlight-color:transparent}
+
+.modal-body{padding:16px 16px 40px}
+@media(min-width:600px){.modal-body{padding:20px 24px 48px}}
+
+/* SCALER */
+.scaler{display:flex;align-items:center;gap:10px;background:var(--lg);padding:10px 14px;border-radius:10px;margin-bottom:18px}
+.scaler label{font-size:13px;color:var(--dg);font-weight:700;flex:1}
+.scaler-btn{width:30px;height:30px;border-radius:50%;background:var(--dg);color:var(--cream);border:none;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0;-webkit-tap-highlight-color:transparent}
+.scaler-btn:active{background:var(--mg)}
+.scaler-val{font-size:20px;font-weight:700;color:var(--dg);min-width:32px;text-align:center}
+.scaler-unit{font-size:12px;color:var(--mg)}
+
+/* TWO COLUMN */
+.recipe-cols{display:grid;grid-template-columns:1fr;gap:20px}
+@media(min-width:520px){.recipe-cols{grid-template-columns:200px 1fr;gap:24px}}
+
+.col-head{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:10px;padding-bottom:7px;border-bottom:1px solid #ddd8cc}
+
+/* INGREDIENTS */
+.ing-list{margin:0}
+.ing-row{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #f2ede3}
+.ing-row:last-child{border-bottom:none}
+.ing-amt{font-weight:700;color:var(--dg);min-width:48px;text-align:right;font-size:12px;flex-shrink:0;padding-top:1px}
+.ing-name{color:var(--mid);font-size:12px;line-height:1.4}
+.ing-subhead{padding:10px 0 4px;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--gold);text-transform:uppercase}
+
+/* STEPS */
+.step-item{margin-bottom:10px;padding:10px 12px;border-radius:8px;background:var(--white);border:1px solid #e8e2d8;cursor:pointer;transition:background 0.15s,opacity 0.15s;-webkit-tap-highlight-color:transparent;user-select:none}
+.step-item.done{background:var(--lg);opacity:0.55;border-color:var(--mg)}
+.step-header{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--dg);color:var(--cream);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.2s}
+.step-num.done{background:var(--mg)}
+.step-title-text{font-size:13px;font-weight:700;color:var(--dg)}
+.step-body{font-size:12px;color:var(--mid);line-height:1.6;padding-left:30px}
+.timer-row{display:flex;align-items:center;gap:8px;margin-top:8px;padding-left:30px;flex-wrap:wrap}
+.timer-disp{font-family:'Lato',monospace;font-size:14px;font-weight:700;color:var(--dg);min-width:44px}
+.timer-disp.done{color:#c0392b}
+.timer-btn{font-size:11px;padding:3px 12px;border-radius:20px;border:1px solid var(--dg);background:transparent;color:var(--dg);cursor:pointer;font-family:'Lato',sans-serif;-webkit-tap-highlight-color:transparent}
+.timer-btn.primary{background:var(--dg);color:var(--cream);border-color:var(--dg)}
+.timer-btn:active{opacity:0.7}
+.timer-done-label{font-size:12px;color:#c0392b;font-weight:700}
+
+/* NOTES */
+.notes-box{margin-top:18px;padding:12px 14px;background:var(--lg);border-radius:8px;border-left:3px solid var(--gold)}
+.note-item{font-size:12px;color:var(--mid);font-style:italic;line-height:1.6;margin-bottom:5px;padding-left:10px;position:relative}
+.note-item::before{content:"•";position:absolute;left:0;color:var(--gold)}
+
+/* BACK BTN */
+.back-btn{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--mg);font-size:13px;font-family:'Lato',sans-serif;cursor:pointer;padding:0 0 14px;-webkit-tap-highlight-color:transparent}
+.back-btn:active{color:var(--dg)}
+
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script>
+const SECTIONS=[
+  {id:"all",label:"All Recipes",emoji:""},
+  {id:"breakfast",label:"Breakfast & Drinks",emoji:"🌅"},
+  {id:"salads",label:"Salads & Light Bites",emoji:"🥗"},
+  {id:"soups",label:"Soups & Stews",emoji:"🍲"},
+  {id:"veg",label:"Vegetarian Mains",emoji:"🌿"},
+  {id:"meat",label:"Meat & Fish",emoji:"🍗"},
+  {id:"vegan",label:"Vegan Proteins",emoji:"🌱"},
+  {id:"sides",label:"Sides & Grains",emoji:"🌾"},
+  {id:"breads",label:"Breads & Doughs",emoji:"🫓"},
+  {id:"sweets",label:"Sweets & Desserts",emoji:"🎂"},
+  {id:"kids",label:"Kids' Kitchen",emoji:"🧒"},
+  {id:"family",label:"From Our Family's Kitchen",emoji:"🏡"},
+];
+
+const R=[
+  {id:1,s:"breakfast",t:"Brown Sugar Polenta",d:"Creamy morning polenta sweetened with brown sugar.",sv:4,ing:[["2 cups","milk or non-dairy milk"],["½ cup","polenta"],["2 tbsp","brown sugar"],["1 tbsp","butter"],["pinch","salt"]],steps:[{t:"Heat milk",b:"Bring milk and a pinch of salt to a gentle simmer.",tm:null},{t:"Cook polenta",b:"Whisk in polenta gradually. Cook over low heat, stirring frequently, until thick — about 10 minutes.",tm:600},{t:"Finish",b:"Stir in butter and brown sugar. Serve warm.",tm:null}],notes:"Top with fresh berries, banana, or a drizzle of maple syrup.",ph:"porridge oatmeal bowl warm"},
+  {id:2,s:"breakfast",t:"Leftover Oatmeal Blender Pancakes",d:"Brilliant use of leftover oatmeal — fluffy, hearty pancakes in minutes.",sv:4,ing:[["1 cup","cooked oatmeal"],["1 cup","flour"],["1","egg"],["¾ cup","milk"],["1 tsp","baking powder"],["1 tbsp","maple syrup"],["pinch","salt"]],steps:[{t:"Blend",b:"Blend all ingredients until smooth.",tm:null},{t:"Cook",b:"Pour ¼ cup portions onto a greased griddle. Cook until bubbles form, flip, cook 1 more minute.",tm:120}],notes:"Freeze extras between parchment and reheat in the toaster.",ph:"pancakes stack syrup breakfast"},
+  {id:3,s:"breakfast",t:"2-Ingredient Banana Pancakes",d:"Ripe banana and eggs — naturally sweet and gluten-free.",sv:2,ing:[["2","ripe bananas"],["2","eggs"]],steps:[{t:"Mash",b:"Mash bananas thoroughly until smooth.",tm:null},{t:"Mix",b:"Beat in eggs until combined.",tm:null},{t:"Cook",b:"Cook small spoonfuls on a greased non-stick pan over medium-low, about 2 minutes per side.",tm:120}],notes:"Top with nut butter and sliced banana.",ph:"banana pancakes healthy breakfast"},
+  {id:4,s:"breakfast",t:"Basic Crêpes",d:"Thin, delicate crêpes — go sweet or savory.",sv:4,ing:[["1 cup","flour"],["2","eggs"],["1¼ cups","milk"],["2 tbsp","melted butter"],["pinch","salt"]],steps:[{t:"Batter",b:"Whisk flour, eggs, milk, butter, and salt until smooth. Rest 30 minutes.",tm:1800},{t:"Cook",b:"Pour a ladleful into a lightly buttered pan and swirl thin. Cook 1–2 minutes per side.",tm:90}],notes:"Batter keeps in the fridge for 2 days.",ph:"French crepe thin pancake plate"},
+  {id:5,s:"breakfast",t:"Classic Waffles",d:"Crispy outside, fluffy inside. Reliable every time.",sv:4,ing:[["2 cups","flour"],["2 tsp","baking powder"],["½ tsp","salt"],["1 tbsp","sugar"],["2","eggs, separated"],["1¾ cups","milk"],["½ cup","melted butter or oil"]],steps:[{t:"Mix dry",b:"Whisk flour, baking powder, salt, and sugar.",tm:null},{t:"Mix wet",b:"Stir milk, butter, and yolks into dry ingredients.",tm:null},{t:"Fold",b:"Beat whites to stiff peaks. Fold gently into batter.",tm:null},{t:"Cook",b:"Cook in waffle iron until golden, about 4–5 minutes.",tm:300}],notes:"Freeze cooked waffles and reheat in the toaster.",ph:"golden waffles maple syrup breakfast"},
+  {id:6,s:"breakfast",t:"King Arthur Blueberry Muffins",d:"Tall, bakery-style muffins packed with blueberries.",sv:12,ing:[["2 cups","flour"],["¾ cup","sugar"],["2½ tsp","baking powder"],["½ tsp","salt"],["1","egg"],["¾ cup","milk"],["⅓ cup","vegetable oil"],["1 tsp","vanilla"],["1½ cups","blueberries"]],steps:[{t:"Preheat",b:"Preheat oven to 400°F. Grease a 12-cup muffin tin.",tm:null},{t:"Mix",b:"Whisk dry ingredients. Whisk wet separately. Fold together until just combined. Fold in blueberries.",tm:null},{t:"Bake",b:"Fill cups ¾ full. Bake 20–25 minutes until a toothpick comes out clean.",tm:1350}],notes:"Don't overmix — lumpy batter makes fluffier muffins.",ph:"blueberry muffins fresh baked golden"},
+  {id:7,s:"breakfast",t:"Peanut Butter Power Shake",d:"A creamy, protein-rich smoothie to start the day.",sv:1,ing:[["1","banana, frozen"],["2 tbsp","peanut butter"],["1 cup","milk or non-dairy milk"],["1 tbsp","honey or maple syrup"],["1 tsp","cocoa powder (optional)"]],steps:[{t:"Blend",b:"Blend all ingredients until smooth. Adjust sweetness to taste.",tm:null}],notes:"Add a scoop of protein powder or a handful of spinach.",ph:"peanut butter smoothie shake"},
+  {id:8,s:"breakfast",t:"Orange-Lemon-Lime Fizz",d:"Bright, refreshing citrus soda — lightly sweet.",sv:4,ing:[["½ cup","fresh orange juice"],["¼ cup","fresh lemon juice"],["¼ cup","fresh lime juice"],["¼ cup","simple syrup"],["2 cups","sparkling water"],["ice","to serve"]],steps:[{t:"Mix",b:"Stir juices and simple syrup together.",tm:null},{t:"Serve",b:"Pour over ice, top with sparkling water, stir gently.",tm:null}],notes:"Simple syrup: simmer equal parts sugar and water until dissolved.",ph:"citrus fizz drink ice refreshing"},
+  {id:9,s:"breakfast",t:"Mango Lassi",d:"Cool, creamy, lightly sweet — the perfect companion to spicy food.",sv:2,ing:[["1 cup","ripe mango, chopped"],["1 cup","plain yogurt"],["½ cup","milk"],["2 tbsp","sugar or honey"],["pinch","cardamom"],["ice","optional"]],steps:[{t:"Blend",b:"Blend all ingredients until completely smooth. Adjust sweetness.",tm:null},{t:"Serve",b:"Pour into glasses over ice if desired.",tm:null}],notes:"Use full-fat yogurt for the creamiest result.",ph:"mango lassi yogurt drink glass"},
+  {id:85,s:"breakfast",t:"Ube Pancakes",d:"Fluffy buttermilk pancakes with real ube halaya and ube extract. Vivid purple, earthy, and just barely sweet.",sv:12,ing:[["3 cups","flour"],["2 tbsp","brown sugar"],["3 tsp","baking powder"],["1 tsp","salt"],["2 cups","buttermilk"],["1/2 cup","milk"],["3","eggs"],["7 oz","ube halaya (ube jam)"],["3 tsp","ube extract"],["1/4 cup","butter, melted"]],steps:[{t:"Dry",b:"Whisk flour, sugar, baking powder, and salt.",tm:null},{t:"Wet",b:"Blend buttermilk, milk, eggs, ube halaya, ube extract, and butter until smooth.",tm:null},{t:"Cook",b:"Combine wet and dry — batter should be lumpy. Cook 2/3 cup portions, flip once bubbles cover 50% of surface.",tm:180}],notes:"Lumpy batter = fluffier pancakes. Combine at the last minute. Freeze extras between parchment.",ph:"purple pancakes stack breakfast"},
+  {id:86,s:"breakfast",t:"Sun-Dried Tomato Quiche",d:"A creamy quiche with eggs, cheddar, spinach, and sun-dried tomatoes in a flaky pie crust.",sv:8,ing:[["1","refrigerated pie crust"],["4 large","eggs"],["1 cup","heavy cream"],["1/4 cup","Parmesan, grated"],["1 clove","garlic, minced"],["1 cup","baby spinach, chopped"],["1/2 cup","onion, chopped"],["1/4 cup","sun-dried tomatoes"],["1 1/2 cups","cheddar, shredded"]],steps:[{t:"Preheat",b:"Preheat oven to 375°F. Press crust into a 9.5-inch pie pan.",tm:null},{t:"Mix",b:"Whisk eggs, cream, Parmesan, garlic, salt, and pepper.",tm:null},{t:"Layer & bake",b:"Layer spinach, onion, tomatoes, and cheese in crust. Pour egg mixture over. Bake 35–40 minutes until set.",tm:2250},{t:"Rest",b:"Cool 5–10 minutes before slicing.",tm:600}],notes:"Grate your own cheese. Keeps 4 days refrigerated. Freezes for 1 month.",ph:"quiche spinach tomato brunch slice"},
+  {id:87,s:"breakfast",t:"Tortilla Española",d:"Spain's national dish — thick golden potato and egg omelette in olive oil. Serve hot, warm, or at room temperature.",sv:6,ing:[["1 1/2 lbs","Yukon Gold potatoes, thinly sliced"],["1 large","yellow onion, thinly sliced"],["1/2 cup","extra-virgin olive oil"],["6 large","eggs"],["1 tsp","sea salt"],["to taste","black pepper"]],steps:[{t:"Cook potatoes",b:"Heat oil in a 10-inch non-stick skillet. Cook potatoes and onion gently 20–25 minutes until very tender.",tm:1350},{t:"Mix",b:"Drain, beat eggs, fold in potatoes and onion, rest 5 minutes.",tm:300},{t:"Cook & flip",b:"Film pan with reserved oil. Pour in mixture. Cook until edges set. Flip onto a plate, slide back in. Cook 3–4 more minutes.",tm:480},{t:"Serve",b:"Serve warm or at room temperature, cut into wedges.",tm:null}],notes:"Do the flip quickly and confidently over a sink. Center should be slightly custardy. Keeps 3 days refrigerated.",ph:"Spanish omelette tortilla potato eggs"},
+  {id:88,s:"breakfast",t:"Pimm's Cup",d:"The classic British summer drink. Pimm's No. 1 with lemon, cucumber, and lemon soda. Bright, herbal, dangerously easy to drink.",sv:6,ing:[["1 bottle","Pimm's No. 1"],["3","lemons, sliced into discs"],["1 large","cucumber, sliced into discs"],["to fill","lemon soda (Sierra Mist, Sprite, or San Pellegrino Limonata)"],["optional","gin"],["as needed","ice, for the glasses"]],steps:[{t:"Build pitcher",b:"Add lemon and cucumber to pitcher. Pour Pimm's over. Let mellow. Target 1 part Pimm's to 3 parts soda. Add gin if desired.",tm:null},{t:"Hold the soda",b:"Don't add soda until just before serving — acid kills carbonation fast.",tm:null},{t:"Serve",b:"Ice in glasses (not the pitcher). Pour Pimm's over ice, top with soda. Garnish with cucumber and lemon from the pitcher.",tm:null}],notes:"Ice in the glasses, not the pitcher. Always. San Pellegrino Limonata is the upscale soda move. Gin raises ABV without changing flavor.",ph:"Pimm's cup cocktail cucumber lemon"},
+
+  {id:10,s:"salads",t:"Tricolor Salad",d:"Italian-inspired salad of arugula, radicchio, and endive.",sv:4,ing:[["2 cups","arugula"],["1 cup","radicchio, torn"],["1","Belgian endive, sliced"],["2 tbsp","olive oil"],["1 tbsp","lemon juice"],["to taste","salt & pepper"],["to serve","shaved Parmesan"]],steps:[{t:"Toss",b:"Combine greens. Whisk oil and lemon, season, and dress just before serving.",tm:null}],notes:"Dress at the last moment to keep leaves from wilting.",ph:"arugula radicchio Italian salad"},
+  {id:11,s:"salads",t:"Roasted Eggplant and Red Pepper Salad",d:"Smoky roasted vegetables over greens with a tangy dressing.",sv:4,ing:[["1 large","eggplant, cubed"],["2","red bell peppers, sliced"],["3 tbsp","olive oil"],["1 tsp","cumin"],["to taste","salt & pepper"],["4 cups","mixed greens"],["2 tbsp","red wine vinegar"]],steps:[{t:"Roast",b:"Toss eggplant and peppers with oil, cumin, salt, and pepper. Roast at 425°F for 25–30 minutes.",tm:1700},{t:"Assemble",b:"Let cool slightly. Arrange over greens, drizzle with vinegar.",tm:null}],notes:"Crumbled feta or goat cheese takes this over the top.",ph:"roasted eggplant red pepper salad"},
+  {id:12,s:"salads",t:"Indian Spiced Kale Chips",d:"Crispy, addictive kale chips with warming Indian spices.",sv:4,ing:[["1 bunch","kale, stems removed, torn"],["2 tbsp","olive oil"],["½ tsp","cumin"],["½ tsp","coriander"],["¼ tsp","turmeric"],["¼ tsp","chili powder"],["½ tsp","salt"]],steps:[{t:"Prep",b:"Preheat oven to 300°F. Toss kale with all ingredients until evenly coated.",tm:null},{t:"Bake",b:"Spread in a single layer. Bake 20–25 minutes until crispy, tossing halfway.",tm:1350}],notes:"Watch carefully — they go from crispy to burnt quickly.",ph:"crispy kale chips snack baked"},
+  {id:13,s:"salads",t:"Valentine's Snack Mix",d:"A festive sweet-and-salty mix. Easy and endlessly adaptable.",sv:8,ing:[["2 cups","popcorn"],["1 cup","pretzels"],["1 cup","dried cranberries"],["½ cup","white chocolate chips"],["½ cup","roasted almonds"],["1 tsp","pink sprinkles"]],steps:[{t:"Mix",b:"Toss all ingredients together in a large bowl.",tm:null},{t:"Serve",b:"Spread on a tray or scoop into bags.",tm:null}],notes:"Swap white chocolate and sprinkles for dark chocolate and sea salt.",ph:"snack mix trail mix festive"},
+  {id:14,s:"salads",t:"Croissant Feast",d:"Great croissants with beautiful accompaniments.",sv:4,ing:[["4","good-quality croissants"],["4 tbsp","good butter"],["4 tbsp","jam or fruit preserves"],["optional","sliced ham, cheese, or smoked salmon"]],steps:[{t:"Warm",b:"Warm croissants briefly in a 325°F oven for 5–8 minutes.",tm:480},{t:"Serve",b:"Arrange on a board with butter, jam, and any savory options.",tm:null}],notes:"The quality of the croissant is everything here.",ph:"croissants butter jam breakfast board"},
+  {id:15,s:"salads",t:"Cranberry Pecan Salad with Feta",d:"Five-ingredient salad with crisp greens, cranberries, pecans, and feta.",sv:4,ing:[["6 cups","salad greens"],["½ cup","crumbled feta"],["½ cup","dried cranberries"],["½ cup","chopped pecans"],["4 tbsp","raspberry vinaigrette"]],steps:[{t:"Assemble",b:"Divide greens among bowls.",tm:null},{t:"Top",b:"Scatter feta, cranberries, and pecans evenly.",tm:null},{t:"Dress",b:"Drizzle lightly with dressing and serve immediately.",tm:null}],notes:"Toast the pecans for extra depth. Swap cranberries for fresh blueberries when in season.",ph:"cranberry pecan feta salad fresh"},
+
+  {id:16,s:"soups",t:"Warm and Cozy Sausage Soup",d:"Hearty sausage soup with vegetables and a rich broth.",sv:6,ing:[["1 lb","Italian sausage, casings removed"],["1","onion, diced"],["3 cloves","garlic, minced"],["3","carrots, sliced"],["3","celery stalks, sliced"],["1 can","diced tomatoes"],["4 cups","broth"],["2 cups","kale or spinach"],["1 tsp","Italian seasoning"],["to taste","salt & pepper"]],steps:[{t:"Brown sausage",b:"Cook sausage in a large pot until browned. Remove and set aside.",tm:null},{t:"Sauté vegetables",b:"In same pot, cook onion, garlic, carrots, and celery until softened, 5–7 minutes.",tm:420},{t:"Simmer",b:"Add tomatoes, broth, and seasoning. Return sausage. Simmer 20 minutes.",tm:1200},{t:"Finish",b:"Stir in greens, cook 3 minutes more.",tm:180}],notes:"Stir in white beans or pasta to make it more substantial.",ph:"sausage vegetable soup bowl"},
+  {id:17,s:"soups",t:"Tortellini Lasagna Soup",d:"All the flavors of lasagna in an easy one-pot soup.",sv:6,ing:[["1 lb","Italian sausage or plant-based sausage"],["1","onion, diced"],["4 cloves","garlic, minced"],["1 can (28 oz)","crushed tomatoes"],["4 cups","broth"],["9 oz","cheese tortellini"],["1 tsp","Italian seasoning"],["½ tsp","red pepper flakes"],["½ cup","ricotta"],["1 cup","fresh basil"]],steps:[{t:"Brown sausage",b:"Cook sausage, breaking apart. Drain excess fat.",tm:null},{t:"Build soup",b:"Add onion and garlic, cook 5 minutes. Add tomatoes, broth, and seasoning. Simmer 15 minutes.",tm:900},{t:"Add tortellini",b:"Cook tortellini in the soup per package directions.",tm:null},{t:"Serve",b:"Ladle into bowls, top with a spoonful of ricotta and fresh basil.",tm:null}],notes:"Add a Parmesan rind to the broth while it simmers.",ph:"tortellini soup bowl Italian"},
+  {id:18,s:"soups",t:"Vegan Zuppa Toscana",d:"Creamy roux-based broth with vegan sausage, potatoes, and kale.",sv:6,ing:[["1 tbsp","olive oil"],["12 oz","vegan Italian sausage"],["2 tbsp","vegan butter"],["2 tbsp","flour"],["1","yellow onion, diced"],["½ tbsp","fennel seeds, chopped"],["1 tsp","dried oregano"],["½ tsp","black pepper"],["3 cloves","garlic, minced"],["4 cups","water"],["1 cup","unsweetened non-dairy milk"],["2 tsp","vegan no-chicken bouillon"],["1 tsp","vegan no-beef bouillon"],["5 small","russet potatoes, peeled and diced"],["2 cups","kale, chopped"]],steps:[{t:"Brown sausage",b:"Heat oil. Brown sausage, breaking apart, 7–10 minutes. Remove.",tm:480},{t:"Make roux",b:"Melt butter. Whisk in flour until smooth and bubbly, 1 minute.",tm:60},{t:"Cook aromatics",b:"Add onion, fennel, oregano, pepper, and red pepper flakes. Cook 5–7 minutes. Add garlic, 30 seconds.",tm:360},{t:"Simmer",b:"Pour in water and milk. Add bouillon and potatoes. Boil then simmer until potatoes are tender, 10 minutes.",tm:600},{t:"Finish",b:"Add kale and most of sausage. Cook 5 more minutes. Top with reserved sausage.",tm:300}],notes:"Swap water + bouillon for 4 cups vegetable broth. Smash a few potatoes for extra creaminess.",ph:"zuppa toscana kale potato soup"},
+  {id:19,s:"soups",t:"Miso Ramen",d:"Rich, deeply savory miso broth with ramen noodles and toppings.",sv:4,ing:[["4 cups","broth"],["3 tbsp","white or red miso paste"],["1 tbsp","soy sauce"],["1 tsp","sesame oil"],["2 cloves","garlic, minced"],["1 tsp","fresh ginger, grated"],["8 oz","ramen noodles"],["toppings","soft-boiled egg, corn, nori, green onions"]],steps:[{t:"Build broth",b:"Sauté garlic and ginger 1 minute. Add broth, simmer.",tm:null},{t:"Add miso",b:"Whisk miso with a ladle of hot broth, stir back in. Add soy sauce and sesame oil. Do not boil after this.",tm:null},{t:"Cook noodles",b:"Cook noodles separately. Drain and divide into bowls.",tm:null},{t:"Serve",b:"Pour hot broth over noodles. Add toppings generously.",tm:null}],notes:"Never boil after adding miso — it kills the flavor and beneficial cultures.",ph:"miso ramen noodles bowl Japanese"},
+  {id:20,s:"soups",t:"Tom Kha Gai Soup (Vegetarian)",d:"Fragrant Thai coconut soup with galangal and mushrooms.",sv:4,ing:[["1 can (14 oz)","coconut milk"],["2 cups","vegetable broth"],["2 stalks","lemongrass, bruised"],["4 slices","galangal or ginger"],["3","kaffir lime leaves"],["8 oz","mushrooms, sliced"],["1 tbsp","soy sauce"],["1 tbsp","lime juice"],["1 tsp","sugar"],["to taste","red chili"],["to serve","fresh cilantro"]],steps:[{t:"Infuse",b:"Combine coconut milk, broth, lemongrass, galangal, and lime leaves. Simmer 10 minutes.",tm:600},{t:"Add mushrooms",b:"Add mushrooms and cook 5 minutes.",tm:300},{t:"Season",b:"Add soy sauce, lime juice, sugar, and chili. Taste and balance.",tm:null},{t:"Serve",b:"Ladle into bowls. Top with cilantro.",tm:null}],notes:"Remove lemongrass, galangal, and lime leaves before eating.",ph:"tom kha coconut soup Thai bowl"},
+  {id:21,s:"soups",t:"Italian White Bean Soup with Soyrizo and Chard",d:"Deeply flavored bean soup with smoky soyrizo and Swiss chard.",sv:6,ing:[["8 oz","soyrizo"],["1","onion, diced"],["4 cloves","garlic, minced"],["2 cans","white beans, drained"],["1 can","diced tomatoes"],["4 cups","vegetable broth"],["1 bunch","Swiss chard, chopped"],["1 tsp","smoked paprika"],["1 tsp","Italian seasoning"],["to taste","salt & pepper"]],steps:[{t:"Cook soyrizo",b:"Brown soyrizo in a large pot. Remove and set aside.",tm:null},{t:"Build soup",b:"Sauté onion and garlic. Add beans, tomatoes, broth, and spices. Simmer 15 minutes.",tm:900},{t:"Finish",b:"Stir in chard and soyrizo. Cook until chard wilts, 3–5 minutes.",tm:300}],notes:"A Parmesan rind in the broth adds richness.",ph:"white bean chard soup bowl"},
+  {id:89,s:"soups",t:"Curried Carrot Soup",d:"Silky blended carrot soup with coconut milk and a generous hit of spicy curry. Simple, warming, and deeply satisfying.",sv:5,ing:[["1 tbsp","canola oil"],["3-4.5 tsp","spicy curry powder (1.5x the original — don't be shy)"],["1 clove","garlic, smashed"],["1/2-inch","fresh ginger, peeled and smashed"],["1 medium","onion, coarsely chopped"],["2 lbs","carrots, peeled and sliced into 1/4-inch rounds"],["1","bay leaf"],["4 cups","low-sodium vegetable broth"],["1 cup","canned light coconut milk"]],steps:[{t:"Bloom spices",b:"Heat oil over medium. When shimmering, add curry powder and garlic. Cook 30 seconds until fragrant.",tm:30},{t:"Build soup",b:"Add ginger, onion, carrots, bay leaf, and broth. Bring to a boil, then simmer until carrots are completely soft, about 20 minutes. Discard bay leaf.",tm:1200},{t:"Blend",b:"Blend until smooth — immersion blender or in batches. Return to heat.",tm:null},{t:"Finish",b:"Stir in coconut milk. Adjust seasoning. Serve hot.",tm:null}],notes:"Bloom the curry first — it unlocks the flavor. 1.5x the curry powder is the move. Add a squeeze of lime at the end for brightness.",ph:"curried carrot soup bowl creamy orange"},
+  {id:90,s:"soups",t:"Vegetarian Quinoa Chili",d:"Hearty, protein-packed chili with black beans, kidney beans, quinoa, corn, and a full load of vegetables. Freezes beautifully.",sv:11,ing:[["1/2 cup","quinoa, rinsed"],["1 cup","water"],["1 tbsp","olive oil"],["1 small","onion, chopped"],["3 cloves","garlic, minced"],["1","jalapeño, diced"],["1 large","carrot, chopped"],["2 stalks","celery, chopped"],["1","green bell pepper, chopped"],["1","red bell pepper, chopped"],["1 medium","zucchini, chopped"],["1 cup","corn kernels (frozen or fresh)"],["2 cans (15 oz)","black beans, drained"],["1 can (15 oz)","kidney beans, drained"],["3 cans (15 oz)","diced tomatoes"],["1 can (15 oz)","tomato sauce"],["2-3 tbsp","chili powder (3 tbsp recommended)"],["1 tbsp","cumin"],["to taste","salt and pepper"]],steps:[{t:"Cook quinoa",b:"Combine quinoa and water in a saucepan. Cook until water is absorbed, about 15 minutes. Set aside.",tm:900},{t:"Sauté veg",b:"Heat oil over high heat. Cook onion 5 minutes. Add garlic, jalapeño, carrot, celery, peppers, and zucchini. Cook until tender, about 10 minutes.",tm:900},{t:"Build chili",b:"Add beans, tomatoes, tomato sauce, and corn. Stir in cooked quinoa. Season with chili powder, cumin, salt, and pepper.",tm:null},{t:"Simmer",b:"Simmer on low for 30 minutes, stirring occasionally.",tm:1800},{t:"Serve",b:"Serve warm with green onions, avocado, cheese, or sour cream.",tm:null}],notes:"3 tbsp chili powder gives real depth. The corn adds sweetness that balances the heat. Freezes beautifully in portions.",ph:"vegetarian chili bowl beans quinoa"},
+
+  {id:22,s:"veg",t:"Avocado Sweet Potato Tacos",d:"Roasted sweet potato and creamy avocado in warm tortillas.",sv:4,ing:[["2 large","sweet potatoes, cubed"],["2 tbsp","oil"],["1 tsp","cumin"],["1 tsp","chili powder"],["8","small tortillas"],["2","avocados, sliced"],["1 cup","purple cabbage, shredded"],["2 tbsp","lime juice"],["½ cup","cilantro"]],steps:[{t:"Roast",b:"Toss sweet potato with oil and spices. Roast at 425°F for 25 minutes.",tm:1500},{t:"Slaw",b:"Toss cabbage with lime juice and a pinch of salt.",tm:null},{t:"Assemble",b:"Warm tortillas. Fill with sweet potato, avocado, slaw, and cilantro.",tm:null}],notes:"Add black beans for protein. A chipotle crema goes beautifully here.",ph:"sweet potato tacos avocado corn tortilla"},
+  {id:23,s:"veg",t:"Tofu Fajita Salad",d:"Sizzling fajita-spiced tofu over greens with peppers.",sv:4,ing:[["14 oz","firm tofu, pressed and sliced"],["2","bell peppers, sliced"],["1","onion, sliced"],["2 tbsp","oil"],["1 tbsp","fajita seasoning"],["6 cups","romaine lettuce"],["to serve","salsa, sour cream, lime, tortilla strips"]],steps:[{t:"Season",b:"Toss tofu, peppers, and onion with oil and seasoning.",tm:null},{t:"Cook",b:"Cook in a cast iron pan over high heat until charred, about 8 minutes.",tm:480},{t:"Assemble",b:"Serve hot over lettuce with all toppings.",tm:null}],notes:"Press the tofu for at least 30 minutes for best texture.",ph:"tofu fajita salad colorful peppers"},
+  {id:24,s:"veg",t:"Maple-Dijon Panko Portobellos",d:"Juicy portobellos with a crispy maple-Dijon crust.",sv:4,ing:[["4 large","portobello caps"],["3 tbsp","Dijon mustard"],["2 tbsp","maple syrup"],["1 cup","panko breadcrumbs"],["2 tbsp","olive oil"],["to taste","salt & pepper"]],steps:[{t:"Prep",b:"Preheat oven to 400°F. Mix mustard and maple syrup.",tm:null},{t:"Coat",b:"Brush mushrooms generously with mustard mix. Press panko onto both sides, drizzle with oil.",tm:null},{t:"Bake",b:"Roast 20–25 minutes until golden and crispy.",tm:1350}],notes:"Serve in burger buns, over greens, or alongside roasted potatoes.",ph:"portobello mushroom panko baked"},
+  {id:25,s:"veg",t:"Spinach and Artichoke Grilled Cheese",d:"Your favorite dip turned into the best grilled cheese.",sv:2,ing:[["4 slices","sourdough bread"],["4 oz","cream cheese, softened"],["1 cup","spinach, thawed and squeezed dry"],["½ cup","artichoke hearts, chopped"],["1 cup","shredded mozzarella"],["2 tbsp","butter"]],steps:[{t:"Mix filling",b:"Stir cream cheese, spinach, and artichokes together.",tm:null},{t:"Assemble",b:"Spread filling on two slices. Top with mozzarella and remaining bread.",tm:null},{t:"Grill",b:"Butter outside of sandwiches. Cook over medium heat until golden, 3–4 minutes per side.",tm:240}],notes:"Press down with a spatula while cooking for maximum crispiness.",ph:"grilled cheese spinach artichoke sandwich"},
+  {id:26,s:"veg",t:"Oven-Roasted Jerk Cauliflower",d:"Deeply spiced jerk cauliflower over coconut rice and beans.",sv:4,ing:[["1 large","cauliflower, in florets"],["3 tbsp","jerk seasoning"],["2 tbsp","oil"],["1 can","coconut milk"],["1 cup","long-grain rice"],["1 can","black beans, drained"],["to taste","salt"]],steps:[{t:"Marinate",b:"Toss cauliflower with jerk seasoning and oil. Rest 30 minutes.",tm:1800},{t:"Roast",b:"Roast at 425°F for 30–35 minutes until charred at edges.",tm:1980},{t:"Coconut rice",b:"Cook rice in coconut milk plus ½ cup water. Stir in beans.",tm:null}],notes:"Use scotch bonnet peppers for authentic heat.",ph:"jerk cauliflower coconut rice bowl"},
+  {id:27,s:"veg",t:"Olive Pasta",d:"Orecchiette with chickpeas and olives in a garlicky olive oil sauce.",sv:4,ing:[["12 oz","orecchiette pasta"],["1 can","chickpeas, drained"],["1 cup","kalamata olives, pitted"],["4 cloves","garlic, sliced"],["4 tbsp","olive oil"],["½ tsp","red pepper flakes"],["zest of 1","lemon"],["to serve","fresh parsley"]],steps:[{t:"Cook pasta",b:"Cook in well-salted water until al dente. Reserve 1 cup pasta water.",tm:null},{t:"Build sauce",b:"Sauté garlic in oil until golden. Add chickpeas and olives, warm through.",tm:null},{t:"Finish",b:"Toss pasta with sauce and pasta water to loosen. Finish with lemon zest and parsley.",tm:null}],notes:"Use good olives — they make or break this dish.",ph:"orecchiette pasta olives chickpeas"},
+  {id:28,s:"veg",t:"Black Pepper Stir-Fried Udon",d:"Chewy udon noodles in a punchy black pepper sauce.",sv:2,ing:[["2 portions","fresh or frozen udon noodles"],["2 tbsp","vegetable oil"],["1","onion, sliced"],["3 cloves","garlic, minced"],["2 tbsp","soy sauce"],["1 tbsp","hoisin sauce"],["1 tsp","black pepper, freshly ground"],["2","green onions, sliced"]],steps:[{t:"Cook noodles",b:"Cook or thaw noodles. Drain and set aside.",tm:null},{t:"Stir fry",b:"Heat oil in wok over high heat. Add onion 2 minutes, garlic 30 seconds. Add noodles.",tm:null},{t:"Sauce",b:"Add soy sauce, hoisin, and black pepper. Toss constantly 2–3 minutes.",tm:180}],notes:"Add egg, tofu, or mushrooms for extra protein.",ph:"udon noodles stir fry black pepper"},
+  {id:29,s:"veg",t:"Easy Lo Mein",d:"Better than takeout — silky noodles with vegetables in a savory sauce.",sv:4,ing:[["8 oz","lo mein or spaghetti noodles"],["2 tbsp","vegetable oil"],["2 cups","mixed vegetables"],["3 cloves","garlic, minced"],["3 tbsp","soy sauce"],["1 tbsp","sesame oil"],["1 tbsp","hoisin sauce"],["1 tsp","sugar"]],steps:[{t:"Cook noodles",b:"Cook noodles, drain, toss with sesame oil.",tm:null},{t:"Stir fry",b:"Heat oil in wok. Add vegetables and garlic, stir fry 3–4 minutes.",tm:240},{t:"Finish",b:"Add noodles and sauce. Toss over high heat until coated.",tm:120}],notes:"High heat throughout — fast and hot.",ph:"lo mein noodles vegetables Chinese"},
+  {id:30,s:"veg",t:"Soba Salad",d:"Cold soba noodles with edamame and a sesame-ginger dressing.",sv:4,ing:[["8 oz","soba noodles"],["1 cup","edamame, shelled"],["1","cucumber, julienned"],["2","carrots, julienned"],["3 tbsp","soy sauce"],["2 tbsp","rice vinegar"],["1 tbsp","sesame oil"],["1 tbsp","ginger, grated"],["1 tbsp","honey"],["to serve","sesame seeds"]],steps:[{t:"Cook soba",b:"Cook per package. Drain, rinse under cold water.",tm:null},{t:"Dressing",b:"Whisk soy sauce, vinegar, sesame oil, ginger, and honey.",tm:null},{t:"Toss",b:"Combine all and toss with dressing. Top with sesame seeds.",tm:null}],notes:"Serve chilled. Keeps 2 days in the fridge.",ph:"soba noodle salad sesame Asian"},
+  {id:31,s:"veg",t:"Greek Yogurt Mac & Cheese",d:"Creamy mac and cheese with tangy Greek yogurt.",sv:6,ing:[["1 lb","macaroni"],["1 cup","Greek yogurt"],["2 cups","sharp cheddar, shredded"],["½ cup","Parmesan, grated"],["2 tbsp","butter"],["1 tsp","mustard powder"],["to taste","salt & pepper"]],steps:[{t:"Cook pasta",b:"Cook macaroni until very al dente. Reserve ½ cup pasta water.",tm:null},{t:"Sauce",b:"Off heat, stir butter into hot pasta. Add yogurt, cheeses, and mustard. Stir vigorously.",tm:null},{t:"Adjust",b:"Add pasta water a splash at a time for desired creaminess.",tm:null}],notes:"Work quickly — residual heat melts the cheese without curdling the yogurt.",ph:"mac and cheese creamy bowl pasta"},
+  {id:32,s:"veg",t:"Cath's String Bean & Potato Pasta",d:"Green beans and potatoes tossed with pasta and pesto.",sv:4,ing:[["12 oz","trofie or linguine"],["2 cups","green beans, trimmed"],["2","medium potatoes, diced small"],["½ cup","pesto"],["to serve","Parmesan"]],steps:[{t:"Cook together",b:"Boil pasta in salted water. Add potatoes at 8 minutes, green beans at 4 minutes. Drain all together.",tm:null},{t:"Toss",b:"Immediately toss with pesto, coating everything well.",tm:null}],notes:"Use good pesto. Starchy pasta water helps it cling.",ph:"pasta pesto green beans potatoes"},
+  {id:33,s:"veg",t:"Instant Mashed Potato Gnocchi",d:"Pillowy gnocchi made from instant mashed potatoes — fast and forgiving.",sv:4,ing:[["1 cup","instant mashed potato flakes"],["1 cup","boiling water"],["1","egg"],["½–¾ cup","flour"],["½ tsp","salt"],["6 tbsp","butter"],["to taste","fresh sage or thyme"]],steps:[{t:"Make dough",b:"Mix potato flakes with boiling water. Cool slightly. Stir in egg and salt. Add flour until a soft dough forms.",tm:null},{t:"Shape",b:"Roll into ropes, cut 1-inch pieces.",tm:null},{t:"Cook",b:"Drop into salted boiling water. Cook until they float, then 1 minute more.",tm:60},{t:"Brown butter",b:"Melt butter until golden and foamy. Add sage. Toss gnocchi to coat.",tm:null}],notes:"Less flour = lighter gnocchi. Add just enough to hold together.",ph:"gnocchi brown butter sage"},
+  {id:34,s:"veg",t:"Vegetable Lasagna with White Sauce",d:"Layered lasagna with roasted vegetables and béchamel.",sv:8,ing:[["12","lasagna noodles, cooked"],["2 cups","ricotta"],["2 cups","mozzarella, shredded"],["1","zucchini, sliced"],["1","red pepper, sliced"],["1 cup","mushrooms, sliced"],["2 tbsp","olive oil"],["White sauce:",""],["3 tbsp","butter"],["3 tbsp","flour"],["2 cups","milk"],["½ cup","Parmesan"],["to taste","salt, pepper, nutmeg"]],steps:[{t:"Roast veg",b:"Toss vegetables with oil, salt, pepper. Roast at 400°F for 20 minutes.",tm:1200},{t:"White sauce",b:"Melt butter, whisk in flour, slowly add milk. Stir until thick. Season, add Parmesan.",tm:null},{t:"Layer",b:"Layer: sauce, noodles, ricotta, vegetables, mozzarella. Repeat. Top with white sauce and cheese.",tm:null},{t:"Bake",b:"Cover with foil, bake at 375°F for 40 minutes. Uncover last 10 minutes.",tm:2400}],notes:"Let rest 15 minutes before cutting.",ph:"vegetable lasagna white sauce baked"},
+  {id:35,s:"veg",t:"Baking Sheet Lasagna",d:"Dead-simple sheet pan lasagna with cottage cheese and mozzarella.",sv:8,ing:[["24 oz","jar spaghetti sauce"],["8","oven-ready lasagna noodles"],["16 oz","cottage cheese"],["2 cups","shredded mozzarella"],["as needed","cooking spray"]],steps:[{t:"Preheat",b:"Preheat oven to 425°F. Line a 10x14-inch baking sheet with foil, coat with cooking spray.",tm:null},{t:"Layer",b:"Spread ⅔ cup sauce on foil. Lay 4 noodles. Spread cottage cheese. Add 1 cup mozzarella. Lay 4 more noodles. Top with remaining sauce and mozzarella.",tm:null},{t:"Bake",b:"Cover with foil, seal edges. Bake 45 minutes. Rest 5 minutes.",tm:2700}],notes:"Coat top foil with cooking spray to prevent sticking. Sealed edges are essential.",ph:"sheet pan lasagna baked cheese"},
+  {id:36,s:"veg",t:"Shakshuka",d:"Eggs poached in a chunky spiced tomato and pepper sauce.",sv:6,ing:[["3 tbsp","extra-virgin olive oil"],["1 large","yellow onion, chopped"],["2","green bell peppers, chopped"],["2 cloves","garlic, chopped"],["1 tsp","ground coriander"],["1 tsp","sweet paprika"],["½ tsp","ground cumin"],["pinch","red pepper flakes"],["6 medium","tomatoes, chopped"],["½ cup","tomato sauce"],["6 large","eggs"],["¼ cup","fresh parsley, chopped"],["¼ cup","fresh mint, chopped"]],steps:[{t:"Build sauce",b:"Heat oil. Cook onion, peppers, garlic, and spices until softened, 5 minutes.",tm:300},{t:"Simmer",b:"Add tomatoes and tomato sauce. Cover and simmer 15 minutes. Uncover to thicken.",tm:900},{t:"Add eggs",b:"Make 6 wells with a wooden spoon. Crack an egg into each.",tm:null},{t:"Cook eggs",b:"Reduce heat, cover, and cook on low until whites are set, 5–8 minutes.",tm:480},{t:"Serve",b:"Scatter parsley and mint over top. Serve with warm pita.",tm:null}],notes:"Make the sauce the night before. Cook eggs to your preferred doneness.",ph:"shakshuka eggs tomato sauce cast iron"},
+
+  {id:37,s:"meat",t:"Tomato Coconut Curry Chicken",d:"Rich, fragrant curry with coconut, tomato, and tender chicken.",sv:4,ing:[["1½ lbs","chicken thighs, boneless"],["1 can (14 oz)","diced tomatoes"],["1 can (14 oz)","coconut milk"],["1","onion, diced"],["3 cloves","garlic, minced"],["1 tbsp","fresh ginger, grated"],["2 tbsp","curry powder"],["1 tsp","cumin"],["2 tbsp","oil"],["to taste","salt"]],steps:[{t:"Brown chicken",b:"Season and brown chicken in oil, 3–4 minutes per side. Remove.",tm:null},{t:"Build curry",b:"Cook onion 5 minutes. Add garlic, ginger, and spices, 1 minute.",tm:360},{t:"Simmer",b:"Add tomatoes and coconut milk. Return chicken. Simmer 20 minutes.",tm:1200}],notes:"Serve over rice. Garnish with cilantro.",ph:"coconut curry chicken bowl rice"},
+  {id:38,s:"meat",t:"Tahini Chicken",d:"Juicy roasted chicken with a nutty, lemony tahini glaze.",sv:4,ing:[["8","bone-in chicken thighs or drumsticks"],["¼ cup","tahini"],["3 tbsp","lemon juice"],["2 tbsp","olive oil"],["3 cloves","garlic, minced"],["1 tsp","cumin"],["1 tsp","smoked paprika"],["to taste","salt & pepper"]],steps:[{t:"Marinate",b:"Mix tahini, lemon, oil, garlic, cumin, and paprika. Coat chicken. Marinate 30 minutes to overnight.",tm:1800},{t:"Roast",b:"Roast at 425°F for 35–40 minutes until cooked through and caramelized.",tm:2250}],notes:"The tahini glaze caramelizes beautifully — watch the last 5 minutes.",ph:"tahini chicken roasted golden"},
+
+  {id:39,s:"vegan",t:"Vegan Pepperoni",d:"Chewy, spicy, smoky pepperoni from seitan. Pizza's best friend.",sv:6,ing:[["1 cup","vital wheat gluten"],["2 tbsp","nutritional yeast"],["1 tsp","garlic powder"],["1 tsp","onion powder"],["1 tsp","smoked paprika"],["1 tsp","fennel seeds"],["½ tsp","red pepper flakes"],["½ cup","water"],["2 tbsp","tomato paste"],["1 tbsp","soy sauce"],["1 tbsp","olive oil"]],steps:[{t:"Mix",b:"Combine dry ingredients. Mix wet separately. Combine and knead 1–2 minutes.",tm:null},{t:"Shape",b:"Form into a log about 2 inches in diameter. Wrap tightly in foil.",tm:null},{t:"Steam",b:"Steam for 45 minutes. Let cool completely before slicing.",tm:2700}],notes:"Slice thin for pizza. Pan-fry slices for extra crispiness.",ph:"vegan pizza toppings homemade"},
+  {id:40,s:"vegan",t:"Simple Homemade Seitan",d:"Chewy, protein-packed meat alternative. The base for many dishes.",sv:6,ing:[["2 cups","vital wheat gluten"],["¼ cup","nutritional yeast"],["1 tsp","garlic powder"],["1 tsp","onion powder"],["1 cup","vegetable broth"],["2 tbsp","soy sauce"],["Simmering broth:",""],["4 cups","vegetable broth"],["2 tbsp","soy sauce"],["2 cloves","garlic"]],steps:[{t:"Mix",b:"Combine dry ingredients. Add broth and soy sauce. Knead 3 minutes until firm and elastic.",tm:180},{t:"Shape",b:"Form into a log or cutlet shapes.",tm:null},{t:"Simmer",b:"Gently simmer in broth for 45–60 minutes. Let cool in broth.",tm:3000}],notes:"Do not boil vigorously — a bare simmer prevents spongy texture.",ph:"homemade seitan sliced plant protein"},
+  {id:41,s:"vegan",t:"Asian Spice Tempeh with Broccoli & Cashews",d:"Crispy tempeh in a sticky-savory sauce with broccoli and cashews.",sv:4,ing:[["8 oz","tempeh, cubed"],["2 cups","broccoli florets"],["½ cup","cashews"],["3 tbsp","soy sauce"],["2 tbsp","rice vinegar"],["1 tbsp","sesame oil"],["1 tbsp","maple syrup"],["1 tsp","ginger, grated"],["2 cloves","garlic, minced"],["2 tbsp","vegetable oil"]],steps:[{t:"Pan-fry tempeh",b:"Cook tempeh in oil until golden on all sides, about 8 minutes. Remove.",tm:480},{t:"Roast broccoli",b:"Toss broccoli with oil and salt. Roast at 425°F for 15 minutes.",tm:900},{t:"Sauce",b:"Combine soy sauce, vinegar, sesame oil, maple syrup, ginger, and garlic. Simmer 2 minutes.",tm:120},{t:"Finish",b:"Toss tempeh, broccoli, and cashews in sauce. Serve over rice.",tm:null}],notes:"Steam tempeh 10 minutes before frying to reduce bitterness.",ph:"tempeh broccoli cashews stir fry"},
+  {id:42,s:"vegan",t:"Slow Cooker Lentil and Carrot Chili",d:"A thick, warming chili packed with lentils and sweet carrots.",sv:8,ing:[["1½ cups","green or brown lentils, rinsed"],["4","carrots, diced"],["1","onion, diced"],["3 cloves","garlic, minced"],["2 cans","diced tomatoes"],["1 can","tomato paste"],["3 cups","vegetable broth"],["2 tsp","chili powder"],["1 tsp","cumin"],["1 tsp","smoked paprika"],["to taste","salt & pepper"]],steps:[{t:"Combine",b:"Add all ingredients to slow cooker. Stir well.",tm:null},{t:"Cook",b:"Cook on low 6–8 hours or high 3–4 hours until lentils are tender.",tm:null},{t:"Serve",b:"Adjust seasoning. Serve with cornbread or over baked potato.",tm:null}],notes:"Freeze in portions for easy weeknight meals.",ph:"lentil chili bowl hearty vegetarian"},
+
+  {id:43,s:"sides",t:"Salty Roasty Potatoes",d:"Impossibly crispy outside, fluffy inside. The ultimate roasted potato.",sv:4,ing:[["2 lbs","Yukon Gold potatoes, cubed"],["3 tbsp","olive oil"],["1 tsp","flaky sea salt"],["½ tsp","black pepper"],["optional","fresh rosemary or thyme"]],steps:[{t:"Parboil",b:"Boil potatoes in salted water 7 minutes. Drain. Shake vigorously in the pot to rough up the edges.",tm:420},{t:"Roast",b:"Toss with oil and seasoning. Roast at 450°F for 35–40 minutes, flipping once.",tm:2250}],notes:"Roughed-up edges create the crust. Do not skip that step.",ph:"crispy roasted potatoes golden herb"},
+  {id:44,s:"sides",t:"Crispy Parmesan Polenta",d:"Creamy polenta cooled and pan-fried into golden crispy cakes.",sv:4,ing:[["1 cup","polenta"],["4 cups","water or broth"],["½ cup","Parmesan, grated"],["2 tbsp","butter"],["1 tsp","salt"],["as needed","olive oil for frying"]],steps:[{t:"Cook polenta",b:"Bring liquid to boil. Whisk in polenta. Cook over low heat 20–25 minutes, stirring frequently.",tm:1350},{t:"Set",b:"Pour into an oiled baking dish. Refrigerate at least 1 hour.",tm:3600},{t:"Fry",b:"Cut into squares. Fry in oil over medium-high heat until golden, 3–4 minutes per side.",tm:240}],notes:"Great base for mushroom ragù, roasted vegetables, or poached eggs.",ph:"polenta cakes crispy pan fried"},
+  {id:45,s:"sides",t:"Oven-Baked Risotto with Roasted Mushrooms",d:"All the indulgence of risotto without the constant stirring.",sv:4,ing:[["1½ cups","arborio rice"],["1","onion, diced"],["3 cloves","garlic, minced"],["½ cup","white wine"],["4 cups","warm vegetable broth"],["½ cup","Parmesan, grated"],["2 tbsp","butter"],["1 lb","mushrooms, sliced"],["2 tbsp","olive oil"],["to taste","fresh thyme"]],steps:[{t:"Sauté",b:"Cook onion and garlic in oven-safe pot 5 minutes. Add rice and wine.",tm:null},{t:"Bake",b:"Add broth. Cover and bake at 375°F for 25 minutes.",tm:1500},{t:"Mushrooms",b:"Roast mushrooms with oil, thyme, salt at 425°F for 20 minutes.",tm:1200},{t:"Finish",b:"Stir butter and Parmesan into risotto. Top with mushrooms.",tm:null}],notes:"Use a mix of mushrooms for depth.",ph:"baked risotto mushrooms Parmesan"},
+  {id:46,s:"sides",t:"Pressure Cooker Rice",d:"Perfect fluffy rice every time in under 15 minutes.",sv:4,ing:[["2 cups","long-grain white rice"],["2½ cups","water"],["1 tsp","salt"],["1 tbsp","butter or oil"]],steps:[{t:"Rinse",b:"Rinse rice until water runs clear.",tm:null},{t:"Cook",b:"Combine all in pressure cooker. Cook on high pressure 3 minutes.",tm:180},{t:"Release",b:"Natural release 10 minutes, then quick release. Fluff with a fork.",tm:600}],notes:"Works for basmati, jasmine, or regular long-grain.",ph:"fluffy white rice bowl cooked"},
+  {id:47,s:"sides",t:"Rice Dolma Stuffing in Olive Oil",d:"Fragrant herbed rice stuffing — the heart of the family dolma recipes.",sv:8,ing:[["1 cup","long-grain rice"],["1","onion, finely diced"],["½ cup","olive oil"],["¼ cup","pine nuts"],["¼ cup","dried currants or raisins"],["1 tsp","allspice"],["½ tsp","cinnamon"],["1 tsp","dried mint"],["1 tsp","dried dill"],["to taste","salt & pepper"]],steps:[{t:"Sauté",b:"Cook onion in olive oil until soft. Add pine nuts and toast lightly.",tm:null},{t:"Add rice",b:"Add rice and stir to coat. Add remaining ingredients and ½ cup water. Cook until absorbed, 8–10 minutes.",tm:540}],notes:"Works as stuffing for grape leaves, tomatoes, or peppers.",ph:"rice stuffing herbs pine nuts"},
+  {id:48,s:"sides",t:"Stuffed Tomatoes in Olive Oil",d:"Zeytinyagli domates dolmasi — tomatoes filled with herbed rice.",sv:6,ing:[["8","medium tomatoes"],["1 recipe","Rice Dolma Stuffing"],["½ cup","olive oil"],["½ cup","water"],["1 tsp","sugar"],["to serve","lemon slices"]],steps:[{t:"Prep tomatoes",b:"Cut tops off tomatoes, scoop out pulp. Chop pulp and add to stuffing.",tm:null},{t:"Fill",b:"Fill tomatoes ¾ full with stuffing. Replace tops.",tm:null},{t:"Cook",b:"Arrange in pot. Drizzle with olive oil and water. Cover and cook on low 40–45 minutes.",tm:2550}],notes:"Serve at room temperature with lemon. Keeps well in fridge.",ph:"stuffed tomatoes olive oil Turkish"},
+  {id:49,s:"sides",t:"Stuffed Cabbage Leaves in Olive Oil",d:"Zeytinyagli lahana dolmasi — tender cabbage parcels with spiced rice.",sv:6,ing:[["1 large","green cabbage"],["1 recipe","Rice Dolma Stuffing"],["½ cup","olive oil"],["1 cup","water"],["2 tbsp","lemon juice"]],steps:[{t:"Blanch cabbage",b:"Core cabbage and blanch whole in boiling water 5–8 minutes until leaves peel easily.",tm:480},{t:"Roll",b:"Place 2 tbsp stuffing in each leaf. Fold sides and roll tightly.",tm:null},{t:"Cook",b:"Layer rolls in pot. Add olive oil, water, and lemon. Cover with a plate to weigh down. Simmer 40 minutes.",tm:2400}],notes:"The plate keeps rolls from opening. Serve at room temperature.",ph:"stuffed cabbage rolls dolma"},
+  {id:91,s:"sides",t:"Corn Risotto",d:"Family recipe — sweet corn stirred into a classic risotto with Parmesan, butter, and fresh basil. The corn goes in halfway so it stays bright.",sv:4,ing:[["3","corn cobs, kernels scraped off"],["1","onion, diced"],["4 cloves","garlic, minced"],["1 3/4 cups","arborio rice"],["6 cups","chicken or vegetable stock, warm"],["1/2 cup","white wine"],["1/4 cup","Parmesan, grated"],["2 tbsp","butter"],["3 tbsp","olive oil"],["to taste","fresh basil, salt and pepper"]],steps:[{t:"Warm stock",b:"Keep stock at a bare simmer in a separate pot throughout.",tm:null},{t:"Sauté",b:"Heat oil and 1 tbsp butter. Cook onion 5 minutes until soft. Add garlic, cook 1 more minute.",tm:360},{t:"Toast rice",b:"Add rice and stir to coat. Sauté 2–3 minutes until edges turn translucent.",tm:180},{t:"Wine",b:"Pour in wine and stir until fully absorbed.",tm:null},{t:"Add stock",b:"Add warm stock 1/2 cup at a time, stirring frequently, waiting until mostly absorbed before adding more.",tm:null},{t:"Add corn",b:"When half the stock is absorbed, stir in corn kernels. Continue adding stock and stirring until rice is al dente.",tm:null},{t:"Finish",b:"Turn off heat. Stir in remaining butter, Parmesan, and torn basil. Season generously. Serve immediately.",tm:null}],notes:"Keep stock warm — cold liquid stops the starch from releasing. Add corn halfway so it stays sweet and barely cooked. Great with toasted pine nuts. Risotto waits for no one.",ph:"corn risotto parmesan bowl summer"},
+
+  {id:50,s:"breads",t:"Ghanaian Sugar Bread",d:"Soft, subtly sweet enriched bread — perfect for snacking.",sv:1,ing:[["3 cups","bread flour"],["¼ cup","sugar"],["1 tsp","salt"],["2¼ tsp","instant yeast"],["¾ cup","warm milk"],["¼ cup","warm water"],["¼ cup","vegetable oil"],["2","eggs"]],steps:[{t:"Mix",b:"Combine flour, sugar, salt, and yeast. Add milk, water, oil, and eggs. Knead 8–10 minutes until smooth.",tm:540},{t:"Rise",b:"Cover and let rise until doubled, about 1 hour.",tm:3600},{t:"Shape & proof",b:"Shape into a loaf. Place in greased pan. Let rise 40 minutes.",tm:2400},{t:"Bake",b:"Bake at 350°F for 30–35 minutes until golden.",tm:1980}],notes:"Brush top with butter right out of the oven for an extra-soft crust.",ph:"sweet bread loaf golden baked"},
+  {id:51,s:"breads",t:"Cardamom Sour Cherry Hand Pies",d:"Flaky, buttery hand pies with tart cherry and cardamom filling.",sv:8,ing:[["2 cups","flour"],["1 tsp","salt"],["1 tbsp","sugar"],["¾ cup","cold butter, cubed"],["¼ cup","ice water"],["Filling:",""],["2 cups","sour cherries, pitted"],["⅓ cup","sugar"],["1 tsp","cardamom"],["1 tbsp","cornstarch"]],steps:[{t:"Make pastry",b:"Pulse flour, salt, sugar, and butter until crumbly. Add water and press into a disk. Chill 30 minutes.",tm:1800},{t:"Filling",b:"Cook cherries, sugar, cardamom, and cornstarch over medium heat until thickened. Cool.",tm:null},{t:"Assemble",b:"Roll dough thin, cut into circles. Spoon filling on half, fold over, crimp edges.",tm:null},{t:"Bake",b:"Bake at 375°F for 25–30 minutes until golden.",tm:1680}],notes:"Brush with egg wash and sprinkle sugar before baking.",ph:"hand pies cherry pastry flaky golden"},
+
+  {id:52,s:"sweets",t:"Piece-of-Cake Lemon Cake",d:"Incredibly tender, bright lemon cake. Easy and impressive.",sv:8,ing:[["1½ cups","flour"],["1½ tsp","baking powder"],["½ tsp","salt"],["1 cup","sugar"],["zest of 2","lemons"],["3","eggs"],["½ cup","olive oil or butter"],["½ cup","milk or yogurt"],["¼ cup","lemon juice"],["Glaze:",""],["1 cup","powdered sugar"],["2 tbsp","lemon juice"]],steps:[{t:"Prep",b:"Preheat oven to 350°F. Grease and flour a 9-inch round pan.",tm:null},{t:"Mix",b:"Rub sugar and lemon zest together. Beat in eggs, oil, milk, and lemon juice. Fold in dry ingredients.",tm:null},{t:"Bake",b:"Pour into pan. Bake 35–40 minutes.",tm:2250},{t:"Glaze",b:"Drizzle glaze over the warm cake.",tm:null}],notes:"Don't overbake — the cake should be just set in the center.",ph:"lemon cake glazed slice dessert"},
+  {id:53,s:"sweets",t:"Blueberry Yogurt Cake",d:"Moist yogurt cake bursting with blueberries.",sv:8,ing:[["1½ cups","flour"],["1 tsp","baking powder"],["½ tsp","baking soda"],["¼ tsp","salt"],["1 cup","plain yogurt"],["¾ cup","sugar"],["3","eggs"],["⅓ cup","oil"],["1 tsp","vanilla"],["1½ cups","blueberries"]],steps:[{t:"Prep",b:"Preheat oven to 350°F. Grease a 9-inch pan.",tm:null},{t:"Mix",b:"Whisk dry ingredients. Whisk wet separately. Combine. Fold in blueberries.",tm:null},{t:"Bake",b:"Pour into pan. Bake 40–45 minutes.",tm:2550}],notes:"Toss blueberries with 1 tsp flour before folding to prevent sinking.",ph:"blueberry yogurt cake slice moist"},
+  {id:54,s:"sweets",t:"Chewy Chocolate Chip Oatmeal Cookies",d:"The cookie everyone reaches for — chewy, toasty, loaded with chips.",sv:24,ing:[["1 cup","butter, softened"],["1 cup","brown sugar"],["½ cup","white sugar"],["2","eggs"],["1 tsp","vanilla"],["1½ cups","flour"],["1 tsp","baking soda"],["½ tsp","salt"],["3 cups","rolled oats"],["2 cups","chocolate chips"]],steps:[{t:"Cream",b:"Beat butter and sugars until fluffy. Add eggs and vanilla.",tm:null},{t:"Mix",b:"Stir in flour, soda, and salt. Add oats and chips.",tm:null},{t:"Bake",b:"Drop by spoonfuls onto lined sheets. Bake at 375°F for 10–12 minutes.",tm:660}],notes:"Slightly underbake for maximum chewiness.",ph:"chocolate chip oatmeal cookies chewy"},
+  {id:55,s:"sweets",t:"Chocolate Cherry Dump Cake",d:"Impossibly easy — cherries, chocolate cake mix, butter.",sv:12,ing:[["1 can (21 oz)","cherry pie filling"],["1 box","chocolate cake mix"],["½ cup","butter, sliced thin"]],steps:[{t:"Layer",b:"Spread cherry filling in a 9x13 pan. Pour dry cake mix evenly over top. Lay butter slices over everything.",tm:null},{t:"Bake",b:"Bake at 350°F for 40–45 minutes until top is golden and crispy.",tm:2550}],notes:"Do not stir. The magic is in the layering.",ph:"chocolate dump cake cherry dessert"},
+  {id:56,s:"sweets",t:"Mirror Cake with Galaxy Glaze",d:"A stunning showpiece with mirror-smooth cosmic glaze.",sv:12,ing:[["1","mousse or entremet cake, frozen solid"],["Glaze:",""],["1 cup","sugar"],["½ cup","water"],["½ cup","sweetened condensed milk"],["1½ cups","white chocolate chips"],["4 tsp","unflavored gelatin"],["¼ cup","cold water"],["as needed","food coloring: deep blue, purple, black, white"]],steps:[{t:"Make base",b:"Prepare and freeze your mousse cake until completely solid.",tm:14400},{t:"Mirror glaze",b:"Bloom gelatin in cold water. Heat sugar, water, and condensed milk to 217°F. Pour over chocolate, blend smooth.",tm:null},{t:"Color",b:"Divide glaze and color dramatically. Swirl gently.",tm:null},{t:"Glaze",b:"Cool to exactly 95°F. Pour over frozen cake from the center outward all at once.",tm:null}],notes:"Temperature is everything — glaze at exactly 95°F for the mirror effect.",ph:"mirror glaze cake galaxy swirl"},
+  {id:57,s:"sweets",t:"Caramel Flan (Individual)",d:"Silky custard with deeply bittersweet caramel. Timeless.",sv:6,ing:[["Caramel:",""],["¾ cup","sugar"],["¼ cup","water"],["Custard:",""],["4","eggs"],["2","egg yolks"],["1 can (14 oz)","sweetened condensed milk"],["1 can (12 oz)","evaporated milk"],["1 tsp","vanilla"]],steps:[{t:"Caramel",b:"Cook sugar and water until deep amber. Quickly pour into 6 ramekins, swirl to coat.",tm:null},{t:"Custard",b:"Blend eggs, condensed milk, evaporated milk, and vanilla. Strain. Pour into ramekins.",tm:null},{t:"Bake",b:"Place ramekins in a pan with 1 inch hot water. Bake at 325°F for 45 minutes.",tm:2700},{t:"Chill & unmold",b:"Chill overnight. Run a knife around edge and invert onto plates.",tm:null}],notes:"Cook the caramel until deeply golden — not light gold.",ph:"caramel flan custard dessert individual"},
+  {id:58,s:"sweets",t:"Ice-Cream Parfaits",d:"Layered parfaits with ice cream, granola, and fruit.",sv:4,ing:[["8 scoops","ice cream"],["1 cup","granola"],["1 cup","fresh or frozen berries"],["optional","whipped cream"],["optional","chocolate sauce or honey"]],steps:[{t:"Layer",b:"In tall glasses: granola, ice cream, berries. Repeat.",tm:null},{t:"Top",b:"Add whipped cream and a drizzle of sauce.",tm:null}],notes:"Let everyone build their own for a fun family dessert.",ph:"ice cream parfait layers dessert"},
+  {id:59,s:"sweets",t:"Milk Chocolate Fudge Pops",d:"Creamy chocolate fudge pops that everyone loves.",sv:8,ing:[["2 cups","milk"],["¼ cup","cocoa powder"],["¼ cup","sugar"],["1 tbsp","cornstarch"],["½ tsp","vanilla"],["pinch","salt"]],steps:[{t:"Mix",b:"Whisk all ingredients in a saucepan until smooth.",tm:null},{t:"Cook",b:"Cook over medium heat, stirring constantly, until thickened, 5–7 minutes.",tm:420},{t:"Freeze",b:"Pour into popsicle molds. Insert sticks. Freeze 4+ hours.",tm:14400}],notes:"Add a layer of peanut butter before the chocolate for a twist.",ph:"chocolate fudge popsicles frozen"},
+  {id:60,s:"sweets",t:"Frozen Yogurt Pops",d:"Tangy, creamy frozen yogurt pops — light and refreshing.",sv:8,ing:[["2 cups","plain or flavored yogurt"],["¼ cup","honey or maple syrup"],["1 cup","fresh fruit"],["½ tsp","vanilla"]],steps:[{t:"Blend",b:"Blend yogurt, sweetener, and vanilla until smooth.",tm:null},{t:"Layer",b:"Pour into molds with fresh fruit pieces throughout. Insert sticks.",tm:null},{t:"Freeze",b:"Freeze 4+ hours.",tm:14400}],notes:"Dip in melted chocolate after unmolding for a coating.",ph:"frozen yogurt pops fruit colorful"},
+  {id:61,s:"sweets",t:"WISDOM Milk Production Cookies",d:"Lactation-supporting oatmeal cookies with brewer's yeast and flaxseed.",sv:24,ing:[["1 cup","butter"],["1 cup","sugar"],["1 cup","brown sugar"],["4","eggs"],["1 tsp","vanilla"],["2 cups","flour"],["1 tsp","baking soda"],["1 tsp","salt"],["3 cups","oats"],["2 tbsp","brewer's yeast"],["2 tbsp","ground flaxseed"],["2 cups","chocolate chips"]],steps:[{t:"Cream",b:"Beat butter and sugars. Add eggs and vanilla.",tm:null},{t:"Mix",b:"Stir in flour, baking soda, salt, oats, brewer's yeast, and flaxseed. Fold in chips.",tm:null},{t:"Bake",b:"Drop by spoonfuls. Bake at 375°F for 10–12 minutes.",tm:660}],notes:"These freeze beautifully — make a big batch.",ph:"oatmeal cookies chocolate chip warm"},
+
+  {id:62,s:"kids",t:"Granola Formula",d:"A flexible formula for homemade granola — swap in what you have.",sv:10,ing:[["3 cups","rolled oats"],["1 cup","nuts or seeds"],["½ cup","sweetener (honey or maple syrup)"],["¼ cup","oil"],["1 tsp","vanilla"],["1 tsp","cinnamon"],["pinch","salt"],["1 cup","dried fruit (add after baking)"]],steps:[{t:"Mix",b:"Preheat oven to 325°F. Stir everything except dried fruit together.",tm:null},{t:"Bake",b:"Spread on lined sheet. Bake 25–30 minutes, stirring halfway, until golden.",tm:1650},{t:"Add fruit",b:"Stir in dried fruit while still warm. Cool completely for clusters.",tm:null}],notes:"Don't disturb it while cooling — that's what forms the clusters.",ph:"granola clusters oats nuts homemade"},
+
+  {id:63,s:"family",t:"Dal",d:"The soul of the family table — red lentils with a tarka.",sv:6,ing:[["1½ cups","red lentils, rinsed"],["1","onion, diced"],["2 cloves","garlic, minced"],["1 tsp","turmeric"],["1 tsp","cumin seeds"],["2 tbsp","ghee or oil"],["to taste","salt"],["to serve","fresh cilantro"]],steps:[{t:"Cook lentils",b:"Simmer lentils with onion, garlic, turmeric, and salt in 4 cups water until completely soft, 20–25 minutes.",tm:1350},{t:"Tarka",b:"Heat ghee, add cumin seeds — they should sizzle immediately. Pour sizzling over dal.",tm:null}],notes:"The tarka is what transforms simple dal into something transcendent.",ph:"red lentil dal Indian soup"},
+  {id:64,s:"family",t:"Aloo Dom",d:"Whole small potatoes braised in a deeply spiced onion-tomato gravy.",sv:4,ing:[["1 lb","baby potatoes, boiled and peeled"],["2","onions, finely diced"],["2","tomatoes, chopped"],["3 cloves","garlic, minced"],["1 tsp","ginger, grated"],["1 tsp","cumin seeds"],["1 tsp","coriander powder"],["½ tsp","turmeric"],["1 tsp","garam masala"],["3 tbsp","oil"],["to taste","salt"]],steps:[{t:"Fry potatoes",b:"Lightly fry boiled potatoes in oil until golden. Remove.",tm:null},{t:"Masala",b:"In same oil, fry cumin seeds, then onions until deep golden. Add garlic, ginger, tomatoes, and spices. Cook until oil separates.",tm:null},{t:"Braise",b:"Add potatoes and ½ cup water. Simmer 10 minutes. Finish with garam masala.",tm:600}],notes:"Serve with paratha or roti. Sprinkle cilantro at the end.",ph:"aloo dum potato curry Indian"},
+  {id:65,s:"family",t:"Chana",d:"Whole chickpeas in a fragrant, deeply spiced tomato-onion gravy.",sv:6,ing:[["2 cans","chickpeas, drained"],["2","onions, finely diced"],["2","tomatoes, chopped"],["3 cloves","garlic, minced"],["1 tsp","ginger, grated"],["1 tsp","coriander"],["1 tsp","cumin"],["½ tsp","turmeric"],["1 tsp","garam masala"],["½ tsp","amchur"],["3 tbsp","oil"]],steps:[{t:"Masala base",b:"Cook onions in oil until very golden, 15–20 minutes. Add garlic, ginger, and spices.",tm:1200},{t:"Add tomatoes",b:"Add tomatoes and cook until oil separates, about 10 minutes.",tm:600},{t:"Simmer",b:"Add chickpeas and ½ cup water. Simmer 15 minutes. Finish with amchur.",tm:900}],notes:"Tastes better the next day. Serve with bhature, puri, or rice.",ph:"chana masala chickpea curry"},
+  {id:66,s:"family",t:"Baingan Bhaja / Begun Bhaja",d:"Crispy golden sliced eggplant — the simplest beloved side dish.",sv:4,ing:[["1 large","eggplant, sliced ¼ inch thick"],["1 tsp","turmeric"],["1 tsp","chili powder"],["1 tsp","salt"],["as needed","oil for frying"]],steps:[{t:"Season",b:"Sprinkle eggplant with salt, turmeric, and chili. Let sit 10 minutes.",tm:600},{t:"Fry",b:"Fry in a thin layer of oil over medium-high heat until golden and crispy, 3–4 minutes per side.",tm:240}],notes:"Pat dry before frying. Don't crowd the pan.",ph:"baingan bhaja eggplant fried Indian"},
+  {id:67,s:"family",t:"Tel Begun",d:"Tender whole baby eggplants slow-cooked in oil with whole spices.",sv:4,ing:[["8","baby eggplants, halved lengthwise"],["3 tbsp","mustard oil"],["1 tsp","panch phoron"],["½ tsp","turmeric"],["1 tsp","salt"]],steps:[{t:"Sear",b:"Heat mustard oil until smoking. Add panch phoron — it will pop.",tm:null},{t:"Cook",b:"Add eggplants cut-side down. Add turmeric and salt. Cover and cook on low 15–20 minutes.",tm:1050}],notes:"Mustard oil is non-negotiable here.",ph:"baby eggplant Bengali spiced oil"},
+  {id:68,s:"family",t:"Spiced Cabbage",d:"Stir-fried cabbage with mustard seeds and turmeric — 15 minutes.",sv:4,ing:[["½ head","green cabbage, shredded"],["1 tbsp","oil"],["1 tsp","mustard seeds"],["1","green chili, sliced"],["½ tsp","turmeric"],["to taste","salt"]],steps:[{t:"Temper",b:"Heat oil. Add mustard seeds — they must pop. Add green chili.",tm:null},{t:"Cook",b:"Add cabbage, turmeric, and salt. Stir fry on high heat 8–10 minutes until just tender.",tm:540}],notes:"Finish with a squeeze of lemon.",ph:"spiced cabbage stir fry Indian"},
+  {id:69,s:"family",t:"Spiced Spinach",d:"Spinach wilted with cumin, garlic, and warming spices.",sv:4,ing:[["1 lb","fresh or frozen spinach"],["1 tbsp","oil or ghee"],["1 tsp","cumin seeds"],["3 cloves","garlic, minced"],["½ tsp","turmeric"],["½ tsp","coriander"],["to taste","salt"]],steps:[{t:"Temper",b:"Heat oil. Add cumin seeds until they sizzle. Add garlic, 30 seconds.",tm:null},{t:"Cook spinach",b:"Add spinach, turmeric, coriander, and salt. Cook until wilted and liquid has evaporated.",tm:null}],notes:"Finish with a squeeze of lemon or a pinch of garam masala.",ph:"saag palak spinach Indian"},
+  {id:70,s:"family",t:"Spiced Green Beans & Potatoes",d:"Green beans and potatoes with Bengali spicing — a comforting everyday dish.",sv:4,ing:[["2 cups","green beans, cut into pieces"],["2","medium potatoes, diced"],["2 tbsp","oil"],["1 tsp","panch phoron"],["½ tsp","turmeric"],["1","green chili, slit"],["to taste","salt"]],steps:[{t:"Temper",b:"Heat oil. Add panch phoron and green chili.",tm:null},{t:"Cook",b:"Add potatoes and turmeric. Cover and cook 8 minutes. Add beans and salt. Cook until both are tender.",tm:480}],notes:"A small handful of shredded coconut at the end is traditional.",ph:"green beans potato sabzi Indian"},
+  {id:71,s:"family",t:"Tofu / Paneer Do Piaza",d:"'Two onions' — tofu or paneer with a double hit of onion.",sv:4,ing:[["14 oz","firm tofu or paneer, cubed"],["4","onions — 2 diced, 2 in wedges"],["3 cloves","garlic, minced"],["1 tsp","ginger, grated"],["1 tsp","cumin"],["1 tsp","coriander"],["½ tsp","turmeric"],["½ tsp","garam masala"],["3 tbsp","oil"],["to taste","salt"]],steps:[{t:"Brown protein",b:"Pan-fry tofu or paneer until golden. Remove.",tm:null},{t:"Masala",b:"Cook diced onions in oil until very soft. Add garlic, ginger, and spices.",tm:null},{t:"Finish",b:"Add wedge onions and cooked tofu/paneer. Toss and cook 5 more minutes.",tm:300}],notes:"The second addition of wedge onions keeps texture and sweetness.",ph:"paneer do piaza onion curry"},
+  {id:72,s:"family",t:"Fish Fash",d:"Bengali-style quick fish curry with mustard oil and green chili.",sv:4,ing:[["1½ lbs","white fish fillets"],["1 tsp","turmeric"],["1 tsp","salt"],["3 tbsp","mustard oil"],["1 tsp","panch phoron"],["2","green chilies, slit"],["1","tomato, chopped"],["½ tsp","coriander"]],steps:[{t:"Marinate fish",b:"Rub fish with turmeric and salt. Let sit 10 minutes.",tm:600},{t:"Fry fish",b:"Fry fish in mustard oil until golden, 2–3 minutes per side. Remove.",tm:null},{t:"Curry",b:"In same oil, add panch phoron and chili. Add tomato and coriander. Cook 5 minutes. Return fish, simmer 3 minutes.",tm:480}],notes:"Don't overcook the fish — it finishes in the curry.",ph:"Bengali fish curry mustard"},
+  {id:73,s:"family",t:"Keema",d:"Spiced minced meat with peas — fragrant, deeply savory.",sv:4,ing:[["1 lb","ground lamb or beef"],["1","onion, finely diced"],["2 cloves","garlic, minced"],["1 tsp","ginger, grated"],["1","tomato, chopped"],["1 cup","frozen peas"],["1 tsp","cumin"],["1 tsp","coriander"],["½ tsp","turmeric"],["1 tsp","garam masala"],["2 tbsp","oil"],["to taste","salt"]],steps:[{t:"Cook onion",b:"Cook onion in oil until golden. Add garlic, ginger, and spices.",tm:null},{t:"Brown meat",b:"Add meat, breaking apart. Cook until no longer pink.",tm:null},{t:"Simmer",b:"Add tomato and ¼ cup water. Cook 15 minutes. Add peas and garam masala, cook 5 more.",tm:1200}],notes:"Serve with paratha or roti. Great stuffed in samosas too.",ph:"keema matar minced meat peas Indian"},
+  {id:74,s:"family",t:"Marinated Baked Chicken",d:"Tender, flavorful chicken marinated in yogurt and warm spices.",sv:4,ing:[["8","bone-in chicken pieces"],["1 cup","plain yogurt"],["3 cloves","garlic, minced"],["1 tbsp","ginger, grated"],["2 tsp","cumin"],["2 tsp","coriander"],["1 tsp","turmeric"],["1 tsp","garam masala"],["1 tsp","chili powder"],["to taste","salt"]],steps:[{t:"Marinate",b:"Score chicken deeply. Mix all marinade ingredients. Coat chicken thoroughly. Marinate 4+ hours or overnight.",tm:14400},{t:"Bake",b:"Bake at 425°F for 40–45 minutes until cooked through and charred at edges.",tm:2550}],notes:"The yogurt tenderizes while the high heat chars it perfectly.",ph:"baked chicken yogurt marinade spiced"},
+  {id:75,s:"family",t:"Plain Polau",d:"Fragrant Bengali spiced rice — the perfect companion to any curry.",sv:6,ing:[["2 cups","basmati rice, washed and soaked"],["3 tbsp","ghee"],["1","bay leaf"],["4","green cardamoms"],["4","cloves"],["1","cinnamon stick"],["1","onion, sliced thin"],["3½ cups","water"],["1 tsp","salt"],["pinch","sugar"]],steps:[{t:"Fry spices",b:"Melt ghee. Add whole spices and bay leaf until fragrant.",tm:null},{t:"Fry onion",b:"Add onion and cook until golden.",tm:null},{t:"Cook rice",b:"Add drained rice and stir 2 minutes. Add water, salt, and sugar. Bring to boil. Cover and cook on lowest heat 15 minutes.",tm:900}],notes:"Rest covered 5 minutes off heat. Fluff gently before serving.",ph:"basmati rice polau Bengali spiced"},
+  {id:76,s:"family",t:"Shemai",d:"Sweet vermicelli pudding scented with cardamom and rose water.",sv:6,ing:[["1 cup","thin vermicelli (shemai)"],["3 tbsp","ghee"],["3 cups","whole milk"],["½ cup","sugar"],["4","green cardamoms, crushed"],["2 tbsp","raisins"],["2 tbsp","cashews"],["1 tsp","rose water"]],steps:[{t:"Toast vermicelli",b:"Break vermicelli and toast in ghee until golden.",tm:null},{t:"Simmer",b:"Add milk, sugar, and cardamom. Simmer, stirring, until thickened to your liking.",tm:null},{t:"Finish",b:"Stir in raisins, cashews, and rose water. Serve warm or at room temperature.",tm:null}],notes:"Gets thicker as it cools. Serve for Eid and celebrations.",ph:"vermicelli pudding sweet dessert Indian"},
+  {id:77,s:"family",t:"Raita",d:"Cool yogurt with cucumber and cumin — essential alongside spicy food.",sv:4,ing:[["2 cups","plain yogurt"],["1","cucumber, grated and squeezed dry"],["½ tsp","cumin powder"],["¼ tsp","salt"],["pinch","red chili powder"],["to garnish","fresh mint"]],steps:[{t:"Mix",b:"Stir yogurt until smooth. Fold in cucumber, cumin, and salt.",tm:null},{t:"Garnish",b:"Dust with chili powder and mint. Chill until serving.",tm:null}],notes:"Always serve cold. Make ahead for flavors to meld.",ph:"raita cucumber yogurt Indian"},
+  {id:78,s:"family",t:"Chicken Tikka",d:"Tender chicken marinated in yogurt and spices, charred in the oven.",sv:4,ing:[["1½ lbs","boneless chicken, cubed"],["1 cup","plain yogurt"],["2 tbsp","oil"],["3 cloves","garlic, minced"],["1 tbsp","ginger, grated"],["2 tsp","paprika"],["1 tsp","cumin"],["1 tsp","coriander"],["½ tsp","turmeric"],["½ tsp","garam masala"],["1 tsp","salt"]],steps:[{t:"Marinate",b:"Combine yogurt, oil, and all spices. Coat chicken. Marinate minimum 4 hours.",tm:14400},{t:"Cook",b:"Thread onto skewers or spread on a wire rack. Broil at high heat 8–10 minutes per side until charred.",tm:600}],notes:"Serve with mint chutney, sliced onion, and lemon wedges.",ph:"chicken tikka skewers charred Indian"},
+  {id:79,s:"family",t:"Shrimp Malai Curry",d:"Plump shrimp in a velvety coconut cream curry.",sv:4,ing:[["1 lb","large shrimp, peeled and deveined"],["1 can (14 oz)","coconut milk"],["1","onion, finely diced"],["2 cloves","garlic, minced"],["1 tsp","ginger, grated"],["½ tsp","turmeric"],["1 tsp","cumin"],["½ tsp","garam masala"],["2 tbsp","ghee or oil"],["to taste","salt"]],steps:[{t:"Sauté",b:"Cook onion in ghee until soft. Add garlic, ginger, and spices.",tm:null},{t:"Coconut sauce",b:"Pour in coconut milk. Simmer 5 minutes.",tm:300},{t:"Cook shrimp",b:"Add shrimp and cook just until pink, 3–4 minutes.",tm:240}],notes:"Don't overcook the shrimp — they tighten up quickly.",ph:"shrimp coconut curry Bengali"},
+  {id:80,s:"family",t:"Chola",d:"Smoky, tangy whole chickpeas with Bengali spicing.",sv:6,ing:[["2 cans","chickpeas, drained"],["2","onions, finely diced"],["2","tomatoes, chopped"],["3 cloves","garlic, minced"],["1 tsp","ginger, grated"],["1 tsp","cumin"],["1 tsp","coriander"],["1 tsp","chili powder"],["1 tsp","garam masala"],["1 tbsp","tamarind paste"],["3 tbsp","oil"]],steps:[{t:"Base",b:"Fry onions until very dark golden. Add garlic, ginger, and all spices.",tm:null},{t:"Tomato",b:"Add tomatoes and cook until oil separates.",tm:null},{t:"Chickpeas",b:"Add chickpeas and tamarind. Simmer 15 minutes. Mash a few to thicken.",tm:900}],notes:"Tamarind is the secret — it adds the signature tang.",ph:"chole chickpea curry spiced Bengali"},
+];
+
+const SEC_EMOJIS={breakfast:"🌅",salads:"🥗",soups:"🍲",veg:"🌿",meat:"🍗",vegan:"🌱",sides:"🌾",breads:"🫓",sweets:"🎂",kids:"🧒",family:"🏡"};
+
+let state={sec:"all",q:"",sel:null,sv:null,done:{},timers:{}};
+
+function imgUrl(ph){return`https://source.unsplash.com/400x300/?${encodeURIComponent(ph)}`;}
+
+function fmt(n){
+  if(n===null||n===undefined||isNaN(n))return"";
+  if(n===0)return"0";
+  const fracs={0.125:"⅛",0.25:"¼",0.33:"⅓",0.5:"½",0.67:"⅔",0.75:"¾"};
+  const w=Math.floor(n),d=parseFloat((n-w).toFixed(3));
+  const f=fracs[d];
+  if(f)return w>0?`${w} ${f}`:f;
+  if(n===Math.round(n))return String(n);
+  return n.toFixed(1);
+}
+
+function fmtTime(s){
+  if(!s||s<=0)return"Done!";
+  return`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+}
+
+function scaleAmt(raw,ratio){
+  const clean=raw.trim();
+  if(!clean)return"";
+  const fracs={"⅛":0.125,"¼":0.25,"⅓":0.333,"½":0.5,"⅔":0.667,"¾":0.75,"1½":1.5,"2½":2.5,"1¼":1.25,"¾":0.75};
+  for(const[f,v]of Object.entries(fracs)){
+    if(clean.startsWith(f)){
+      const num=v*ratio;
+      const rest=clean.slice(f.length);
+      return fmt(num)+rest;
+    }
+  }
+  const m=clean.match(/^(\d+\.?\d*)\s*(.*)/);
+  if(m){return fmt(parseFloat(m[1])*ratio)+(m[2]?" "+m[2]:"");}
+  return clean;
+}
+
+function filtered(){
+  return R.filter(r=>{
+    const secOk=state.sec==="all"||r.s===state.sec;
+    const qOk=!state.q||r.t.toLowerCase().includes(state.q)||r.d.toLowerCase().includes(state.q);
+    return secOk&&qOk;
+  });
+}
+
+function totalTime(r){
+  const s=r.steps.reduce((a,st)=>a+(st.tm||0),0);
+  if(!s)return"Quick";
+  if(s>=3600)return Math.round(s/3600)+"h";
+  return Math.round(s/60)+"m";
+}
+
+const root=document.getElementById("root");
+
+function render(){
+  if(state.sel){renderModal();return;}
+  const recs=filtered();
+  const secLabel=state.sec==="all"?"All Recipes":(SECTIONS.find(s=>s.id===state.sec)?.label||"");
+
+  root.innerHTML=`
+<div class="site-header">
+  <div class="header-inner">
+    <div class="header-top">
+      <div>
+        <h1>Ahmad Family Cookbook</h1>
+        <div class="tagline">A Family's Collection</div>
+      </div>
+      <span class="recipe-count">${recs.length} recipes</span>
+    </div>
+    <div class="gold-rule"></div>
+    <div class="search-row">
+      <div class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="search-input" id="si" placeholder="Search recipes…" value="${state.q}" autocorrect="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <button class="clear-btn${state.q?' visible':''}" id="clr">✕</button>
+    </div>
+  </div>
+  <div class="section-nav" id="secnav">
+    ${SECTIONS.map(s=>`<div class="sec-tab${state.sec===s.id?" active":""}" data-sec="${s.id}">${s.emoji?s.emoji+" ":""}${s.label}</div>`).join("")}
+  </div>
+</div>
+<div class="content">
+  <div class="main">
+    <div class="section-header">
+      <h2>${SEC_EMOJIS[state.sec]?SEC_EMOJIS[state.sec]+" ":""}${secLabel}</h2>
+      <span>${recs.length} ${recs.length===1?"recipe":"recipes"}</span>
+    </div>
+    ${recs.length===0?`<div class="empty-state"><h3>No recipes found</h3><p>Try a different search or section.</p></div>`:`
+    <div class="recipe-grid">
+      ${recs.map(r=>`
+      <div class="recipe-card" data-id="${r.id}">
+        <div class="card-img-wrap">
+          <img class="card-img loading" src="${imgUrl(r.ph)}" alt="${r.t}" loading="lazy" onload="this.classList.remove('loading');this.classList.add('loaded')" onerror="this.style.display='none'">
+          <div class="card-img-placeholder">${SEC_EMOJIS[r.s]||"🍽"}</div>
+        </div>
+        <div class="card-body">
+          <div class="card-tag">${SECTIONS.find(s=>s.id===r.s)?.label||""}</div>
+          <div class="card-title">${r.t}</div>
+          <div class="card-desc">${r.d}</div>
+          <div class="card-meta">
+            <span>⏱ ${totalTime(r)}</span>
+            <span>👤 ${r.sv}</span>
+          </div>
+        </div>
+      </div>`).join("")}
+    </div>`}
+  </div>
+</div>`;
+
+  document.getElementById("si").addEventListener("input",e=>{state.q=e.target.value.toLowerCase();render();});
+  document.getElementById("clr").addEventListener("click",()=>{state.q="";render();});
+  document.querySelectorAll(".sec-tab").forEach(el=>el.addEventListener("click",()=>{
+    state.sec=el.dataset.sec;state.q="";render();
+    setTimeout(()=>el.scrollIntoView({block:"nearest",inline:"center"}),0);
+  }));
+  document.querySelectorAll(".recipe-card").forEach(el=>el.addEventListener("click",()=>{
+    const r=R.find(r=>r.id==el.dataset.id);
+    state.sel=r;state.sv=r.sv;state.done={};state.timers={};
+    render();
+  }));
+
+  // scroll active tab into view
+  const at=document.querySelector(".sec-tab.active");
+  if(at)setTimeout(()=>at.scrollIntoView({block:"nearest",inline:"center"}),50);
+}
+
+function renderModal(){
+  const r=state.sel;
+  if(!r)return;
+  const ratio=state.sv/r.sv;
+
+  root.innerHTML=`
+<div class="content" style="height:100vh">
+<div class="modal-overlay">
+<div class="modal">
+  <div class="modal-hero">
+    <img src="${imgUrl(r.ph)}" alt="${r.t}" onerror="this.style.opacity=0">
+    <div class="hero-overlay"></div>
+    <div class="hero-tag">${SEC_EMOJIS[r.s]||""} ${SECTIONS.find(s=>s.id===r.s)?.label||""}</div>
+    <div class="hero-text">
+      <h2>${r.t}</h2>
+      <p>${r.d}</p>
+    </div>
+    <button class="modal-close" id="back">✕</button>
+  </div>
+  <div class="modal-body">
+    <div class="scaler">
+      <label>Servings</label>
+      <button class="scaler-btn" id="minus">−</button>
+      <span class="scaler-val">${state.sv}</span>
+      <button class="scaler-btn" id="plus">+</button>
+      <span class="scaler-unit">(base: ${r.sv})</span>
+    </div>
+    <div class="recipe-cols">
+      <div>
+        <div class="col-head">Ingredients</div>
+        ${r.ing.map(([amt,name])=>amt?`
+          <div class="ing-row">
+            <span class="ing-amt">${scaleAmt(amt,ratio)}</span>
+            <span class="ing-name">${name}</span>
+          </div>`:
+          `<div class="ing-subhead">${name}</div>`
+        ).join("")}
+      </div>
+      <div>
+        <div class="col-head">Instructions</div>
+        ${r.steps.map((step,i)=>`
+          <div class="step-item${state.done[i]?" done":""}" data-i="${i}">
+            <div class="step-header">
+              <span class="step-num${state.done[i]?" done":""}">${state.done[i]?"✓":i+1}</span>
+              <span class="step-title-text">${step.t}</span>
+            </div>
+            <div class="step-body">${step.b}</div>
+            ${step.tm&&!state.done[i]?`
+            <div class="timer-row" id="tr${i}">
+              <span class="timer-disp${state.timers[i]?.done?" done":""}" id="td${i}">${state.timers[i]?fmtTime(state.timers[i].rem):fmtTime(step.tm)}</span>
+              ${renderTimerBtns(i,step.tm)}
+            </div>`:""}
+          </div>`).join("")}
+        ${r.notes?`
+        <div class="notes-box">
+          <div class="col-head">Notes</div>
+          ${r.notes.split(/\n|(?<=\.)\s+(?=[A-Z])/).filter(n=>n.trim()).map(n=>`<div class="note-item">${n.trim()}</div>`).join("")}
+        </div>`:""}
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</div>`;
+
+  document.getElementById("back").addEventListener("click",()=>{state.sel=null;stopTimers();render();});
+  document.getElementById("minus").addEventListener("click",()=>{if(state.sv>1){state.sv--;renderModal();}});
+  document.getElementById("plus").addEventListener("click",()=>{state.sv++;renderModal();});
+
+  document.querySelectorAll(".step-item").forEach(el=>el.addEventListener("click",e=>{
+    if(e.target.tagName==="BUTTON")return;
+    const i=parseInt(el.dataset.i);
+    state.done[i]=!state.done[i];
+    renderModal();
+  }));
+
+  document.querySelectorAll("[data-start]").forEach(el=>el.addEventListener("click",()=>{
+    const i=parseInt(el.dataset.start),tm=parseInt(el.dataset.tm);
+    startTimer(i,tm);
+  }));
+  document.querySelectorAll("[data-pause]").forEach(el=>el.addEventListener("click",()=>{
+    const i=parseInt(el.dataset.pause);
+    if(state.timers[i]?.running){
+      clearInterval(state.timers[i].iv);
+      state.timers[i].running=false;
+    } else if(state.timers[i]){
+      state.timers[i].running=true;
+      state.timers[i].iv=setInterval(()=>tickTimer(i),1000);
+    }
+    renderModal();
+  }));
+  document.querySelectorAll("[data-reset]").forEach(el=>el.addEventListener("click",()=>{
+    const i=parseInt(el.dataset.reset),tm=parseInt(el.dataset.tm);
+    if(state.timers[i])clearInterval(state.timers[i].iv);
+    delete state.timers[i];
+    renderModal();
+  }));
+}
+
+function renderTimerBtns(i,tm){
+  const t=state.timers[i];
+  if(!t)return`<button class="timer-btn primary" data-start="${i}" data-tm="${tm}">Start</button>`;
+  if(t.done)return`<button class="timer-btn" data-reset="${i}" data-tm="${tm}">Reset</button>`;
+  return`<button class="timer-btn primary" data-pause="${i}">${t.running?"Pause":"Resume"}</button><button class="timer-btn" data-reset="${i}" data-tm="${tm}">Reset</button>`;
+}
+
+function startTimer(i,tm){
+  if(state.timers[i])clearInterval(state.timers[i].iv);
+  state.timers[i]={rem:tm,running:true,done:false,iv:null};
+  state.timers[i].iv=setInterval(()=>tickTimer(i),1000);
+  renderModal();
+}
+
+function tickTimer(i){
+  const t=state.timers[i];
+  if(!t)return;
+  t.rem--;
+  if(t.rem<=0){
+    t.rem=0;t.done=true;t.running=false;
+    clearInterval(t.iv);
+  }
+  const disp=document.getElementById(`td${i}`);
+  if(disp){
+    disp.textContent=fmtTime(t.rem);
+    if(t.done)disp.classList.add("done");
+  }
+  const btnRow=document.getElementById(`tr${i}`);
+  if(btnRow&&t.done){
+    btnRow.innerHTML=`<span class="timer-disp done">Done!</span><button class="timer-btn" data-reset="${i}" data-tm="0">Reset</button>`;
+    btnRow.querySelector("[data-reset]").addEventListener("click",()=>{
+      clearInterval(state.timers[i]?.iv);
+      delete state.timers[i];
+      renderModal();
+    });
+  }
+}
+
+function stopTimers(){
+  Object.values(state.timers).forEach(t=>t&&clearInterval(t.iv));
+  state.timers={};
+}
+
+
+render();
+</script>
+</body>
+</html>
